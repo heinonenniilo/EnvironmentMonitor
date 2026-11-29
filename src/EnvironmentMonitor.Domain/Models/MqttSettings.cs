@@ -18,6 +18,7 @@ namespace EnvironmentMonitor.Domain.Models
 
         public string AdminUsername { get; set; } = "";
         public string AdminPassword { get; set; } = "";
+        public string AdminClientId { get; set; } = "";
 
         public bool IsConfigured => !string.IsNullOrWhiteSpace(Host);
         public bool IsAdminConfigured => IsConfigured && !string.IsNullOrWhiteSpace(AdminUsername) && !string.IsNullOrEmpty(AdminPassword);
@@ -25,7 +26,7 @@ namespace EnvironmentMonitor.Domain.Models
         public string GetDeviceRoleName(string deviceIdentifier) => $"device-{deviceIdentifier}";
 
         /// <summary>
-        /// Creates settings for the admin connection, using admin credentials and a separate client id.
+        /// Creates settings for the admin connection, using admin credentials and the admin client id.
         /// </summary>
         public MqttSettings CreateAdminSettings() => new()
         {
@@ -33,7 +34,7 @@ namespace EnvironmentMonitor.Domain.Models
             Port = Port,
             Username = AdminUsername,
             Password = AdminPassword,
-            ClientId = $"{ClientId}-admin",
+            ClientId = AdminClientId,
             UseTls = UseTls,
             UseWebSockets = UseWebSockets,
             BaseTopic = BaseTopic,
@@ -45,6 +46,16 @@ namespace EnvironmentMonitor.Domain.Models
         public string MeasurementsSubscriptionTopic => $"{MeasurementsTopicRoot}/+";
         public string GetMeasurementsTopic(string deviceIdentifier) => $"{MeasurementsTopicRoot}/{deviceIdentifier}";
         public string GetCommandsTopic(string deviceIdentifier) => $"{CommandsTopicRoot}/{deviceIdentifier}";
+
+        /// <summary>
+        /// Resolves client id: explicit client id, otherwise username, otherwise a random guid.
+        /// </summary>
+        public static string ResolveClientId(string? clientId, string? username)
+        {
+            return !string.IsNullOrWhiteSpace(clientId)
+                ? clientId
+                : !string.IsNullOrWhiteSpace(username) ? username : Guid.NewGuid().ToString();
+        }
 
         /// <summary>
         /// Parses device identifier from a measurement topic ({BaseTopic}/measurements/{deviceIdentifier}).

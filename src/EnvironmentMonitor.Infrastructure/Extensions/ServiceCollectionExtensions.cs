@@ -271,7 +271,6 @@ namespace EnvironmentMonitor.Infrastructure.Extensions
         public static bool AddMqttServices(
             this IServiceCollection services,
             IConfiguration configuration,
-            string? clientIdSuffix = null,
             bool keepConnectionAlive = false)
         {
             var mqttSettings = new MqttSettings();
@@ -281,14 +280,8 @@ namespace EnvironmentMonitor.Infrastructure.Extensions
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(mqttSettings.ClientId))
-            {
-                mqttSettings.ClientId = Guid.NewGuid().ToString();
-            }
-            else if (!string.IsNullOrEmpty(clientIdSuffix))
-            {
-                mqttSettings.ClientId = $"{mqttSettings.ClientId}-{clientIdSuffix}";
-            }
+            mqttSettings.ClientId = MqttSettings.ResolveClientId(mqttSettings.ClientId, mqttSettings.Username);
+            mqttSettings.AdminClientId = MqttSettings.ResolveClientId(mqttSettings.AdminClientId, mqttSettings.AdminUsername);
 
             services.AddSingleton(mqttSettings);
             services.AddKeyedSingleton<IMqttConnection>(MqttSettings.DefaultConnectionKey, (sp, _) =>
