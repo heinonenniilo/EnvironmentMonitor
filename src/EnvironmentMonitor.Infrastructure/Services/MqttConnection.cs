@@ -77,7 +77,7 @@ namespace EnvironmentMonitor.Infrastructure.Services
                 }
                 _logger.LogInformation($"Connecting to MQTT broker '{_settings.Host}:{_settings.Port}'");
                 await _client.ConnectAsync(_options, cancellationToken);
-                _logger.LogInformation("Connected to MQTT broker");
+                _logger.LogInformation($"Connected to MQTT broker '{_settings.Host}:{_settings.Port}' as '{_settings.ClientId}'");
             }
             finally
             {
@@ -126,10 +126,7 @@ namespace EnvironmentMonitor.Infrastructure.Services
 
         private Task OnDisconnectedAsync(MqttClientDisconnectedEventArgs e)
         {
-            if (e.ClientWasConnected)
-            {
-                _logger.LogWarning(e.Exception, $"Disconnected from MQTT broker. Reason: {e.Reason}");
-            }
+            _logger.LogWarning(e.Exception, $"MQTT disconnected (was connected: {e.ClientWasConnected}). Reason: {e.Reason}");
             return Task.CompletedTask;
         }
 
@@ -162,7 +159,8 @@ namespace EnvironmentMonitor.Infrastructure.Services
             var options = _factory.CreateSubscribeOptionsBuilder()
                 .WithTopicFilter(f => f.WithTopic(topicFilter).WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce))
                 .Build();
-            await _client.SubscribeAsync(options, cancellationToken);
+            var result = await _client.SubscribeAsync(options, cancellationToken);
+            _logger.LogInformation($"MQTT subscribe result for '{topicFilter}': {string.Join(", ", result.Items.Select(i => i.ResultCode))}");
         }
 
         private static MqttClientOptions BuildOptions(MqttSettings settings)
