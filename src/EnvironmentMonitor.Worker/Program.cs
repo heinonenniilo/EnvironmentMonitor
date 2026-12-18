@@ -8,7 +8,9 @@ using Hangfire;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Configuration.AddKeyVaultAppSettings(args);
+// Host logging is not available before Build(), so use a bootstrap logger for configuration setup
+using var bootstrapLoggerFactory = LoggerFactory.Create(logging => logging.AddSystemdConsole());
+builder.Configuration.AddKeyVaultAppSettings(args, bootstrapLoggerFactory.CreateLogger("Startup"));
 
 // Register CurrentUser service for background job context
 builder.Services.AddSingleton<ICurrentUser, CurrentUser>();
@@ -20,7 +22,8 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationServices(builder.Configuration);
 
 // Add MQTT connection (kept alive) and measurements listener if MqttSettings are defined
-if (builder.Services.AddMqttServices(builder.Configuration, keepConnectionAlive: true))
+var mqttRegistered = builder.Services.AddMqttServices(builder.Configuration, keepConnectionAlive: true);
+if (mqttRegistered)
 {
     builder.Services.AddHostedService<MqttMeasurementsListener>();
 }
@@ -38,6 +41,9 @@ builder.Services.AddHostedService<Worker>();
 builder.Services.AddSystemd();
 
 var host = builder.Build();
+
+var startupLogger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+startupLogger.LogInformation("MQTT services registered: {registered} (requires MqttSettings:Host)", mqttRegistered);
 
 // Register all recurring Hangfire jobs using DI
 using (var scope = host.Services.CreateScope())
