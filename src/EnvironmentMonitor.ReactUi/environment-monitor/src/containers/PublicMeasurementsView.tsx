@@ -28,7 +28,7 @@ const panelStyle = {
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
-  minHeight: { xs: 400, lg: 0 },
+  minHeight: { xs: 500, lg: 0 },
   boxSizing: "border-box",
   border: "1px solid",
   borderColor: "divider",
@@ -38,7 +38,7 @@ const panelStyle = {
 
 const visualPanelStyle = {
   ...panelStyle,
-  height: { xs: "60dvh", lg: "auto" },
+  height: { xs: "60svh", lg: "auto" },
 } as const;
 
 const panelHeaderStyle = {
@@ -178,7 +178,12 @@ export const PublicMeasurementsView: React.FC = () => {
             Latest measurements
           </Typography>
           <Box
-            sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 1,
+            }}
           >
             {latestReading && (
               <Typography variant="body2" color="text.secondary">
@@ -194,7 +199,10 @@ export const PublicMeasurementsView: React.FC = () => {
               showDropdownIcon
             />
             <Tooltip title="Refresh">
-              <IconButton aria-label="Refresh measurements" onClick={loadMeasurements}>
+              <IconButton
+                aria-label="Refresh measurements"
+                onClick={loadMeasurements}
+              >
                 <Refresh />
               </IconButton>
             </Tooltip>
@@ -241,7 +249,13 @@ export const PublicMeasurementsView: React.FC = () => {
               </Tooltip>
             </Box>
             <Box
-              sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, p: { xs: 1, sm: 2 } }}
+              sx={{
+                display: "flex",
+                flex: 1,
+                minWidth: 0,
+                minHeight: 0,
+                p: { xs: 1, sm: 2 },
+              }}
             >
               <MultiSensorGraph
                 sensors={model?.sensors}
@@ -258,8 +272,12 @@ export const PublicMeasurementsView: React.FC = () => {
                 highlightedSensorIdentifier={
                   highlightedMeasurement?.sensorIdentifier ?? null
                 }
-                highlightedMeasurementType={highlightedMeasurement?.measurementType}
-                onLegendHover={(measurement) => updateHover("legend", measurement)}
+                highlightedMeasurementType={
+                  highlightedMeasurement?.measurementType
+                }
+                onLegendHover={(measurement) =>
+                  updateHover("legend", measurement)
+                }
               />
             </Box>
           </Paper>
@@ -283,12 +301,19 @@ export const PublicMeasurementsView: React.FC = () => {
               model={model}
               measurementTypes={selectedMeasurementTypes}
               minHeight={null}
-              highlightedSensorIdentifier={highlightedMeasurement?.sensorIdentifier}
+              highlightedSensorIdentifier={
+                highlightedMeasurement?.sensorIdentifier
+              }
               onHoveredSensorIdentifierChange={(sensorIdentifier) =>
-                updateHover("map", sensorIdentifier ? { sensorIdentifier } : null)
+                updateHover(
+                  "map",
+                  sensorIdentifier ? { sensorIdentifier } : null,
+                )
               }
               onSelectedSensorIdentifierChange={(sensorIdentifier) =>
-                selectMeasurement(sensorIdentifier ? { sensorIdentifier } : null)
+                selectMeasurement(
+                  sensorIdentifier ? { sensorIdentifier } : null,
+                )
               }
             />
           </Paper>
@@ -308,15 +333,22 @@ export const PublicMeasurementsView: React.FC = () => {
                 Measurements
               </Typography>
             </Box>
-            <Box sx={{ flex: 1, minHeight: 0, overflow: { xs: "visible", lg: "auto" } }}>
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                overflow: { xs: "visible", lg: "auto" },
+              }}
+            >
               <MeasurementsInfoTable
                 infoRows={measurementRows}
                 latestFirst
                 isRowHighlighted={(row) =>
                   highlightedMeasurement !== null &&
-                    row.sensorIdentifier === highlightedMeasurement.sensorIdentifier &&
-                    (highlightedMeasurement.measurementType === undefined ||
-                      row.type === highlightedMeasurement.measurementType)
+                  row.sensorIdentifier ===
+                    highlightedMeasurement.sensorIdentifier &&
+                  (highlightedMeasurement.measurementType === undefined ||
+                    row.type === highlightedMeasurement.measurementType)
                 }
                 onHover={(row) =>
                   updateHover(
