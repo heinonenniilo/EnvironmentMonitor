@@ -27,7 +27,7 @@ const panelStyle = {
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
-  minHeight: 0,
+  minHeight: { xs: 400, lg: 0 },
   boxSizing: "border-box",
   border: "1px solid",
   borderColor: "divider",
