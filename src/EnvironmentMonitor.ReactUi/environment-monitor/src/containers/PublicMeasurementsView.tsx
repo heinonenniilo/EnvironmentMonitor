@@ -15,18 +15,29 @@ import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { Fullscreen, Refresh } from "@mui/icons-material";
 import { getFormattedDate } from "../utilities/datetimeUtils";
+import { getMeasurementInfoRows } from "../utilities/measurementUtils";
+import type { Measurement } from "../models/measurement";
+import { MeasurementsDialog } from "../components/Measurements/MeasurementsDialog";
+import {
+  MeasurementsInfoTable,
+  type MeasurementInfo,
+} from "../components/Measurements/MeasurementsInfoTable";
 
 const panelStyle = {
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
   minHeight: 0,
-  height: { xs: "60dvh", lg: "auto" },
   boxSizing: "border-box",
   border: "1px solid",
   borderColor: "divider",
   borderRadius: 2,
   overflow: "hidden",
+} as const;
+
+const visualPanelStyle = {
+  ...panelStyle,
+  height: { xs: "60dvh", lg: "auto" },
 } as const;
 
 const panelHeaderStyle = {
@@ -46,6 +57,11 @@ export const PublicMeasurementsView: React.FC = () => {
   const [hoveredSensorIdentifier, setHoveredSensorIdentifier] = useState<
     string | null
   >(null);
+  const [hoveredReading, setHoveredReading] = useState<MeasurementInfo | null>(null);
+  const [readingDetails, setReadingDetails] = useState<{
+    title: string;
+    measurements: Measurement[];
+  } | null>(null);
   const apiHook = useApiHook().measureHook;
   const dispatch = useDispatch();
   const timeRange = useSelector(getDashboardTimeRange);
@@ -54,6 +70,10 @@ export const PublicMeasurementsView: React.FC = () => {
     undefined,
   );
   const requestId = useRef(0);
+  const measurementRows = useMemo(
+    () => getMeasurementInfoRows(model?.measurements, model?.sensors),
+    [model],
+  );
   const latestReading = useMemo(() => {
     let latest: Date | undefined;
     for (const sensor of model?.measurements ?? []) {
@@ -69,6 +89,15 @@ export const PublicMeasurementsView: React.FC = () => {
 
   const handleTimeRangeChange = (selection: number) => {
     dispatch(setDashboardTimeRange(selection));
+  };
+
+  const handleReadingClick = (row: MeasurementInfo) => {
+    const readings = model?.measurements
+      .find((group) => group.sensorIdentifier === row.sensorIdentifier)
+      ?.measurements.filter((reading) => reading.typeId === row.type);
+    if (readings?.length) {
+      setReadingDetails({ title: row.label, measurements: readings });
+    }
   };
 
   const loadMeasurements = () => {
@@ -160,7 +189,11 @@ export const PublicMeasurementsView: React.FC = () => {
               xs: "minmax(0, 1fr)",
               lg: "minmax(0, 3fr) minmax(0, 2fr)",
             },
-            gridTemplateRows: { lg: "minmax(0, 1fr)" },
+            gridTemplateAreas: {
+              xs: '"trends" "map" "readings"',
+              lg: '"trends map" "trends readings"',
+            },
+            gridTemplateRows: { lg: "minmax(0, 3fr) minmax(0, 2fr)" },
             minHeight: 0,
             gap: 2,
           }}
@@ -169,7 +202,7 @@ export const PublicMeasurementsView: React.FC = () => {
             component="section"
             aria-labelledby="public-trends"
             elevation={0}
-            sx={panelStyle}
+            sx={{ ...visualPanelStyle, gridArea: "trends" }}
           >
             <Box sx={panelHeaderStyle}>
               <Typography
@@ -197,13 +230,19 @@ export const PublicMeasurementsView: React.FC = () => {
                 model={model}
                 title={`Measurement trends · Last ${timeRange} h`}
                 hideHeader
+                hideInfo
                 useAutoScale
                 hideUseAutoScale
                 fitAvailableHeight
                 enableHighlightOnRowHover
                 isFullScreen={isFullScreen}
                 onSetFullScreen={setIsFullScreen}
-                highlightedSensorIdentifier={hoveredSensorIdentifier}
+                highlightedSensorIdentifier={
+                  hoveredReading?.sensorIdentifier ?? hoveredSensorIdentifier
+                }
+                highlightedMeasurementType={
+                  hoveredReading?.sensorIdentifier ? hoveredReading.type : undefined
+                }
               />
             </Box>
           </Paper>
@@ -211,7 +250,7 @@ export const PublicMeasurementsView: React.FC = () => {
             component="section"
             aria-labelledby="public-sensor-map"
             elevation={0}
-            sx={panelStyle}
+            sx={{ ...visualPanelStyle, gridArea: "map" }}
           >
             <Box sx={panelHeaderStyle}>
               <Typography
@@ -230,8 +269,43 @@ export const PublicMeasurementsView: React.FC = () => {
               onHoveredSensorIdentifierChange={setHoveredSensorIdentifier}
             />
           </Paper>
+          <Paper
+            component="section"
+            aria-labelledby="public-readings"
+            elevation={0}
+            sx={{ ...panelStyle, gridArea: "readings" }}
+          >
+            <Box sx={panelHeaderStyle}>
+              <Typography
+                id="public-readings"
+                component="h2"
+                variant="subtitle1"
+                fontWeight={600}
+              >
+                Measurements
+              </Typography>
+            </Box>
+            <Box sx={{ flex: 1, minHeight: 0, overflow: { xs: "visible", lg: "auto" } }}>
+              <MeasurementsInfoTable
+                infoRows={measurementRows}
+                latestFirst
+                onHover={readingDetails ? undefined : setHoveredReading}
+                onClick={handleReadingClick}
+              />
+            </Box>
+          </Paper>
         </Box>
       </Box>
+      <MeasurementsDialog
+        isOpen={readingDetails !== null}
+        measurements={readingDetails?.measurements ?? []}
+        sensors={model?.sensors}
+        title={readingDetails?.title}
+        onClose={() => {
+          setReadingDetails(null);
+          setHoveredReading(null);
+        }}
+      />
     </AppContentWrapper>
   );
 };

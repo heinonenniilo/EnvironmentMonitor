@@ -15,6 +15,7 @@ import {
 } from "chart.js";
 import {
   getDatasetLabel,
+  getMeasurementInfoRows,
   getMeasurementUnit,
 } from "../../utilities/measurementUtils";
 import {
@@ -68,6 +69,7 @@ export interface MultiSensorGraphProps {
   enableHighlightOnRowHover?: boolean;
   showFullScreenIcon?: boolean;
   highlightedSensorIdentifier?: string | null;
+  highlightedMeasurementType?: MeasurementTypes;
   onSetAutoScale?: (state: boolean) => void;
   onRefresh?: () => void;
   onSetFullScreen?: (state: boolean) => void;
@@ -97,6 +99,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   enableHighlightOnRowHover,
   showFullScreenIcon,
   highlightedSensorIdentifier,
+  highlightedMeasurementType,
   isFullScreen: isFullScreenProp,
   onSetFullScreen,
   onSetAutoScale,
@@ -243,7 +246,9 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
       .sort((a, b) => stringSort(a.label, b.label))
       .map((s, idx) => {
         const isHighlighted = highlightedSensorIdentifier
-          ? s.sensorIdentifier === highlightedSensorIdentifier
+          ? s.sensorIdentifier === highlightedSensorIdentifier &&
+            (highlightedMeasurementType === undefined ||
+              s.measurementType === highlightedMeasurementType)
           : highlightedDatasetLabel === s.label;
         const color = getColor(idx, darkMode);
         const hasExternalHighlight = highlightedSensorIdentifier !== null;
@@ -268,28 +273,13 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, highlightedDatasetLabel, highlightedSensorIdentifier, darkMode]);
-
-  const getInfoValues = () => {
-    const returnArray: MeasurementInfo[] = [];
-    model?.measurements.forEach((m) => {
-      for (const item in MeasurementTypes) {
-        const val = parseInt(MeasurementTypes[item]) as MeasurementTypes;
-
-        if (m.minValues[val] !== undefined) {
-          returnArray.push({
-            min: m.minValues[val],
-            max: m.maxValues[val],
-            sensor: sensors?.find((s) => s.identifier === m.sensorIdentifier),
-            latest: m.latestValues[val],
-            label: getSensorLabel(m.sensorIdentifier, val),
-            type: val,
-          });
-        }
-      }
-    });
-    return returnArray.sort((a, b) => stringSort(a.label, b.label));
-  };
+  }, [
+    model,
+    highlightedDatasetLabel,
+    highlightedSensorIdentifier,
+    highlightedMeasurementType,
+    darkMode,
+  ]);
 
   const getTitle = () => {
     if (title) {
@@ -514,13 +504,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
           />
         </div>
       </Box>
-      {!hideInfo ? (
-        <Box
-          width="100%"
-          maxHeight={fitAvailableHeight ? "min(150px, 30%)" : "150px"}
-          flexShrink={fitAvailableHeight ? 0 : undefined}
-          overflow="auto"
-        >
+      {!hideInfo && (
+        <Box width="100%" maxHeight="150px" overflow="auto">
           <MeasurementsInfoTable
             onClick={(row) => {
               if (!row.sensor) {
@@ -532,16 +517,18 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
               showMeasurementsInDialog(row.sensor.identifier, row.type);
             }}
             onHover={
-              enableHighlightOnRowHover
-                ? measurementsToShow.length === 0
-                  ? handleRowHover
-                  : undefined
+              enableHighlightOnRowHover && measurementsToShow.length === 0
+                ? handleRowHover
                 : undefined
             }
-            infoRows={getInfoValues()}
+            infoRows={getMeasurementInfoRows(
+              model?.measurements,
+              sensors,
+              getSensorLabel,
+            )}
           />
         </Box>
-      ) : null}
+      )}
     </Box>
   );
 };
