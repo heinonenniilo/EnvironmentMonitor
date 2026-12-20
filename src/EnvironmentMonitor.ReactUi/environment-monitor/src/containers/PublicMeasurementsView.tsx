@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppContentWrapper } from "../framework/AppContentWrapper";
 import { useApiHook } from "../hooks/apiHook";
 import type { MeasurementsViewModel } from "../models/measurementsBySensor";
@@ -69,7 +69,6 @@ export const PublicMeasurementsView: React.FC = () => {
   const [model, setModel] = useState<MeasurementsViewModel | undefined>(
     undefined,
   );
-  const requestId = useRef(0);
   const measurementRows = useMemo(
     () => getMeasurementInfoRows(model?.measurements, model?.sensors),
     [model],
@@ -104,8 +103,6 @@ export const PublicMeasurementsView: React.FC = () => {
     if (!apiHook) {
       return;
     }
-    const id = requestId.current + 1;
-    requestId.current = id;
     setIsLoading(true);
     const momentStart = moment()
       .local(true)
@@ -114,21 +111,14 @@ export const PublicMeasurementsView: React.FC = () => {
     apiHook
       .getPublicMeasurements(momentStart)
       .then((res) => {
-        if (id === requestId.current) {
-          setModel(res);
-        }
+        setModel(res);
       })
       .finally(() => {
-        if (id === requestId.current) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       });
   };
   useEffect(() => {
     loadMeasurements();
-    return () => {
-      requestId.current++;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeRange]);
 
