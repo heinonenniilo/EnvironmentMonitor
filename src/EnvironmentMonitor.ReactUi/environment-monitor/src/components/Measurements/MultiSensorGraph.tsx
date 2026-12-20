@@ -52,6 +52,7 @@ export interface MultiSensorGraphProps {
   hideInfo?: boolean;
   hideHeader?: boolean;
   minHeight?: number;
+  fitAvailableHeight?: boolean;
   titleAsLink?: boolean;
   linkToLocationMeasurements?: boolean;
   useAutoScale?: boolean;
@@ -81,6 +82,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   hideInfo,
   hideHeader,
   minHeight,
+  fitAvailableHeight,
   titleAsLink,
   linkToLocationMeasurements,
   useAutoScale,
@@ -463,15 +465,16 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         flexDirection={"column"}
         maxWidth={"100%"}
         maxHeight={"100%"}
-        minHeight={minHeight}
+        minHeight={fitAvailableHeight ? 0 : minHeight}
+        position={fitAvailableHeight ? "relative" : undefined}
       >
         <div
           style={{
-            position: "relative",
+            position: fitAvailableHeight ? "absolute" : "relative",
+            inset: fitAvailableHeight ? 0 : undefined,
             margin: "auto",
             width: "100%",
-            height: "100%",
-            // minHeight: "400px",
+            height: fitAvailableHeight ? undefined : "100%",
             flexGrow: 1,
           }}
         >
@@ -512,7 +515,12 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         </div>
       </Box>
       {!hideInfo ? (
-        <Box width={"100%"} maxHeight={"150px"} overflow={"auto"}>
+        <Box
+          width="100%"
+          maxHeight={fitAvailableHeight ? "min(150px, 30%)" : "150px"}
+          flexShrink={fitAvailableHeight ? 0 : undefined}
+          overflow="auto"
+        >
           <MeasurementsInfoTable
             onClick={(row) => {
               if (!row.sensor) {

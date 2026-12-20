@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppContentWrapper } from "../framework/AppContentWrapper";
 import { useApiHook } from "../hooks/apiHook";
 import type { MeasurementsViewModel } from "../models/measurementsBySensor";
@@ -12,8 +12,34 @@ import { TimeRangeSelectorComponent } from "../components/Measurements/TimeRange
 import moment from "moment";
 import { MultiSensorGraph } from "../components/Measurements/MultiSensorGraph";
 import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
-import { Box, IconButton, Tooltip } from "@mui/material";
+import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { Fullscreen, Refresh } from "@mui/icons-material";
+import { getFormattedDate } from "../utilities/datetimeUtils";
+
+const panelStyle = {
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
+  minHeight: 0,
+  height: { xs: "60dvh", lg: "auto" },
+  boxSizing: "border-box",
+  border: "1px solid",
+  borderColor: "divider",
+  borderRadius: 2,
+  overflow: "hidden",
+} as const;
+
+const panelHeaderStyle = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  flexShrink: 0,
+  minHeight: 48,
+  px: 2,
+  borderBottom: "1px solid",
+  borderColor: "divider",
+} as const;
+
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -27,6 +53,20 @@ export const PublicMeasurementsView: React.FC = () => {
   const [model, setModel] = useState<MeasurementsViewModel | undefined>(
     undefined,
   );
+  const requestId = useRef(0);
+  const latestReading = useMemo(() => {
+    let latest: Date | undefined;
+    for (const sensor of model?.measurements ?? []) {
+      for (const reading of Object.values(sensor.latestValues)) {
+        const time = new Date(reading.timestamp);
+        if (Number.isFinite(time.getTime()) && (!latest || time > latest)) {
+          latest = time;
+        }
+      }
+    }
+    return latest;
+  }, [model]);
+
   const handleTimeRangeChange = (selection: number) => {
     dispatch(setDashboardTimeRange(selection));
   };
@@ -35,6 +75,8 @@ export const PublicMeasurementsView: React.FC = () => {
     if (!apiHook) {
       return;
     }
+    const id = requestId.current + 1;
+    requestId.current = id;
     setIsLoading(true);
     const momentStart = moment()
       .local(true)
@@ -43,90 +85,151 @@ export const PublicMeasurementsView: React.FC = () => {
     apiHook
       .getPublicMeasurements(momentStart)
       .then((res) => {
-        setModel(res);
+        if (id === requestId.current) {
+          setModel(res);
+        }
       })
       .finally(() => {
-        setIsLoading(false);
+        if (id === requestId.current) {
+          setIsLoading(false);
+        }
       });
   };
   useEffect(() => {
     loadMeasurements();
+    return () => {
+      requestId.current++;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeRange]);
 
   return (
-    <AppContentWrapper
-      title="Latest measurements"
-      isLoading={isLoading}
-      allowFullWidth
-      titleComponent={
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <TimeRangeSelectorComponent
-            timeRange={timeRange}
-            onSelectTimeRange={handleTimeRangeChange}
-          />
-          <Tooltip title="Refresh">
-            <IconButton onClick={loadMeasurements} size="medium">
-              <Refresh />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Full screen">
-            <IconButton onClick={() => setIsFullScreen(true)} size="medium">
-              <Fullscreen />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      }
-    >
+    <AppContentWrapper isLoading={isLoading} allowFullWidth usePageScroll>
       <Box
+        component="main"
+        aria-busy={isLoading}
         sx={{
-          display: "flex",
-          flexDirection: { xs: "column", xl: "row" },
-          gap: 2,
-          width: "100%",
-          flex: 1,
-          height: "100%",
-          alignItems: "stretch",
-          maxHeight: "100%",
-          paddingBottom: 2,
+          display: "grid",
+          gridTemplateRows: { lg: "auto minmax(0, 1fr)" },
+          height: { lg: "calc(100dvh - 60px)" },
+          boxSizing: "border-box",
+          pt: 2,
+          pb: 3,
         }}
       >
         <Box
           sx={{
-            flex: { xs: "1 1 auto", lg: "1 1 58%" },
-            minWidth: 0,
             display: "flex",
-            minHeight: 0,
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 1,
+            mb: 2,
           }}
         >
-          <MultiSensorGraph
-            sensors={model?.sensors ?? []}
-            model={model}
-            title={isFullScreen ? `Range: ${timeRange} hours` : " "}
-            useAutoScale
-            hideUseAutoScale
-            minHeight={500}
-            enableHighlightOnRowHover
-            isFullScreen={isFullScreen}
-            onSetFullScreen={(state) => setIsFullScreen(state)}
-            showFullScreenIcon={false}
-            highlightedSensorIdentifier={hoveredSensorIdentifier}
-          />
+          <Typography component="h1" variant="h5" fontWeight={600}>
+            Latest measurements
+          </Typography>
+          <Box
+            sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}
+          >
+            {latestReading && (
+              <Typography variant="body2" color="text.secondary">
+                Last reading{" "}
+                <time dateTime={latestReading.toISOString()}>
+                  {getFormattedDate(latestReading)}
+                </time>
+              </Typography>
+            )}
+            <TimeRangeSelectorComponent
+              timeRange={timeRange}
+              onSelectTimeRange={handleTimeRangeChange}
+              showDropdownIcon
+            />
+            <Tooltip title="Refresh">
+              <IconButton aria-label="Refresh measurements" onClick={loadMeasurements}>
+                <Refresh />
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Box>
         <Box
           sx={{
-            flex: { xs: "1 1 auto", lg: "1 1 42%" },
-            minWidth: 0,
-            display: "flex",
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              lg: "minmax(0, 3fr) minmax(0, 2fr)",
+            },
+            gridTemplateRows: { lg: "minmax(0, 1fr)" },
             minHeight: 0,
+            gap: 2,
           }}
         >
-          <MeasurementsMap
-            model={model}
-            measurementTypes={selectedMeasurementTypes}
-            minHeight={500}
-            onHoveredSensorIdentifierChange={setHoveredSensorIdentifier}
-          />
+          <Paper
+            component="section"
+            aria-labelledby="public-trends"
+            elevation={0}
+            sx={panelStyle}
+          >
+            <Box sx={panelHeaderStyle}>
+              <Typography
+                id="public-trends"
+                component="h2"
+                variant="subtitle1"
+                fontWeight={600}
+              >
+                Measurement trends
+              </Typography>
+              <Tooltip title="Full screen">
+                <IconButton
+                  aria-label="Open chart in full screen"
+                  onClick={() => setIsFullScreen(true)}
+                >
+                  <Fullscreen />
+                </IconButton>
+              </Tooltip>
+            </Box>
+            <Box
+              sx={{ display: "flex", flex: 1, minWidth: 0, minHeight: 0, p: { xs: 1, sm: 2 } }}
+            >
+              <MultiSensorGraph
+                sensors={model?.sensors}
+                model={model}
+                title={`Measurement trends · Last ${timeRange} h`}
+                hideHeader
+                useAutoScale
+                hideUseAutoScale
+                fitAvailableHeight
+                enableHighlightOnRowHover
+                isFullScreen={isFullScreen}
+                onSetFullScreen={setIsFullScreen}
+                highlightedSensorIdentifier={hoveredSensorIdentifier}
+              />
+            </Box>
+          </Paper>
+          <Paper
+            component="section"
+            aria-labelledby="public-sensor-map"
+            elevation={0}
+            sx={panelStyle}
+          >
+            <Box sx={panelHeaderStyle}>
+              <Typography
+                id="public-sensor-map"
+                component="h2"
+                variant="subtitle1"
+                fontWeight={600}
+              >
+                Sensor locations
+              </Typography>
+            </Box>
+            <MeasurementsMap
+              model={model}
+              measurementTypes={selectedMeasurementTypes}
+              minHeight={null}
+              onHoveredSensorIdentifierChange={setHoveredSensorIdentifier}
+            />
+          </Paper>
         </Box>
       </Box>
     </AppContentWrapper>

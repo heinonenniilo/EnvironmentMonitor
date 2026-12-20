@@ -30,6 +30,7 @@ export interface AppContentWrapperProps {
   useSmallTitle?: boolean;
   title?: string;
   allowFullWidth?: boolean;
+  usePageScroll?: boolean;
 }
 
 const PageContent = styled.div<{ max?: number }>`
@@ -95,8 +96,11 @@ export const AppContentWrapper: React.FC<AppContentWrapperProps> = (props) => {
           flexGrow: 1,
           flexDirection: "column",
           minHeight: "calc(100vh - 300px)", // TODO Could be made dynamic
-          maxHeight: isTallViewport ? "calc(100vh - 100px)" : undefined,
-          overflow: "auto",
+          maxHeight:
+            isTallViewport && !props.usePageScroll
+              ? "calc(100vh - 100px)"
+              : undefined,
+          overflow: props.usePageScroll ? undefined : "auto",
           marginLeft: hasLeftMenu && isLeftMenuOpen ? `${menuWidth}px` : "0px",
           display: "flex",
           paddingLeft: 1,

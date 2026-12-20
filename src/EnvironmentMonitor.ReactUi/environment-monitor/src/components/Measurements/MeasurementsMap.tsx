@@ -1,4 +1,4 @@
-import { Box, Paper, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import {
   CircleMarker,
@@ -140,6 +140,12 @@ const MapViewport: React.FC<{ sensors: SensorMapItem[] }> = ({ sensors }) => {
   const map = useMap();
 
   useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  useEffect(() => {
     if (sensors.length === 0) {
       return;
     }
@@ -231,7 +237,7 @@ const SensorPopupContent: React.FC<SensorPopupContentProps> = ({
       >
         {getSensorTitle(item.sensor)}
       </Typography>
-      <Box sx={{ width: 320, height: 200, mt: 0.5 }}>
+      <Box sx={{ width: "min(320px, calc(100vw - 120px))", height: 200, mt: 0.5 }}>
         <MultiSensorGraph
           sensors={[item.sensor]}
           model={{
@@ -321,47 +327,35 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
   ]);
 
   return (
-    <Paper
-      elevation={0}
+    <Box
       sx={{
         width: "100%",
-        height: "100%",
-        overflow: "hidden",
+        minHeight: minHeight ?? undefined,
+        position: "relative",
+        flex: 1,
         display: "flex",
-        flexDirection: "column",
-        borderRadius: 1,
-        border: "1px solid",
-        borderColor: "divider",
-        backgroundColor: "background.paper",
       }}
     >
       {sensorsWithCoordinates.length === 0 ? (
         <Box
           sx={{
-            minHeight: minHeight ?? undefined,
             flex: 1,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            border: "1px dashed",
-            borderColor: "divider",
-            borderRadius: 2,
             color: "text.secondary",
             textAlign: "center",
+            p: 2,
           }}
-        ></Box>
+        >
+          <Typography variant="body2">No sensor locations to display.</Typography>
+        </Box>
       ) : (
         <Box
           sx={(theme) => ({
-            minHeight: minHeight ?? undefined,
-            flex: 1,
-            height: "100%",
-            borderRadius: 2,
-            overflow: "hidden",
-            border: "1px solid",
-            borderColor: "divider",
+            position: "absolute",
+            inset: 0,
             "& .leaflet-container": {
-              minHeight: minHeight ?? undefined,
               height: "100%",
               width: "100%",
               fontFamily: "inherit",
@@ -505,7 +499,7 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
                       </Box>
                     )}
                   </Tooltip>
-                  <Popup minWidth={340}>
+                  <Popup maxWidth={320}>
                     <SensorPopupContent item={item} model={model} />
                   </Popup>
                 </CircleMarker>
@@ -514,6 +508,6 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
           </MapContainer>
         </Box>
       )}
-    </Paper>
+    </Box>
   );
 };

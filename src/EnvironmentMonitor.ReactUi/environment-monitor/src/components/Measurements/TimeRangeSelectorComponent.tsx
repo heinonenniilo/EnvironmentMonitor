@@ -1,3 +1,4 @@
+import { ArrowDropDown } from "@mui/icons-material";
 import { Box, Button, Menu, MenuItem } from "@mui/material";
 import { useState } from "react";
 
@@ -7,13 +8,14 @@ export interface TimeRangeSelectorComponentProps {
   options?: number[];
   labels?: string[];
   selectedText?: string;
+  showDropdownIcon?: boolean;
 }
 
 const timeRangeOptions = [6, 12, 24, 48, 72];
 
 export const TimeRangeSelectorComponent: React.FC<
   TimeRangeSelectorComponentProps
-> = ({ timeRange, onSelectTimeRange, options, labels, selectedText }) => {
+> = ({ timeRange, onSelectTimeRange, options, labels, selectedText, showDropdownIcon }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
 
@@ -30,7 +32,14 @@ export const TimeRangeSelectorComponent: React.FC<
 
   return (
     <Box>
-      <Button variant="outlined" size="small" onClick={handleClick}>
+      <Button
+        variant="outlined"
+        size="small"
+        endIcon={showDropdownIcon ? <ArrowDropDown /> : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={handleClick}
+      >
         {selectedText ?? `${timeRange} h`}
       </Button>
       <Menu anchorEl={anchorEl} open={open} onClose={() => handleClose()}>
