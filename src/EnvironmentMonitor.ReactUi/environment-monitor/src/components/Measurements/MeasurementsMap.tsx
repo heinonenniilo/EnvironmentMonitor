@@ -352,7 +352,7 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
         ></Box>
       ) : (
         <Box
-          sx={{
+          sx={(theme) => ({
             minHeight: minHeight ?? undefined,
             flex: 1,
             height: "100%",
@@ -391,7 +391,32 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
             "& .leaflet-tooltip.sensor-summary-tooltip:before": {
               display: "none",
             },
-          }}
+            ...theme.applyStyles("dark", {
+              "& .leaflet-container": {
+                backgroundColor: "background.default",
+              },
+              "& .leaflet-tile-pane": {
+                filter: "invert(1) hue-rotate(180deg) brightness(0.82) saturate(0.8)",
+              },
+              "& .leaflet-bar a, & .leaflet-popup-content-wrapper, & .leaflet-popup-tip, & .leaflet-control-attribution, & .leaflet-tooltip.sensor-tooltip, & .leaflet-tooltip.sensor-summary-tooltip": {
+                backgroundColor: "background.paper",
+                color: "text.primary",
+                borderColor: "divider",
+              },
+              "& .leaflet-bar a:hover": {
+                backgroundColor: "action.hover",
+              },
+              "& .leaflet-bar a.leaflet-disabled, & .leaflet-container a.leaflet-popup-close-button": {
+                color: "text.secondary",
+              },
+              "& .leaflet-control-attribution a": {
+                color: "primary.main",
+              },
+              "& .leaflet-tooltip.sensor-tooltip.leaflet-tooltip-right:before": {
+                borderRightColor: theme.vars.palette.background.paper,
+              },
+            }),
+          })}
         >
           <MapContainer
             center={[0, 0]}
@@ -459,7 +484,7 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
                     ) : (
                       <Box
                         component="span"
-                        sx={{
+                        sx={(theme) => ({
                           display: "inline-block",
                           borderBottom: "2px solid",
                           borderColor: markerColor.tooltipBorderColor,
@@ -470,7 +495,11 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
                           py: "1px",
                           lineHeight: 1.1,
                           fontWeight: 700,
-                        }}
+                          ...theme.applyStyles("dark", {
+                            color: "text.primary",
+                            backgroundColor: "transparent",
+                          }),
+                        })}
                       >
                         {formatMeasurement(item.primaryMeasurement, true)}
                       </Box>

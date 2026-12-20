@@ -38,13 +38,14 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         width: 300,
         margin: "50px auto",
         padding: "20px",
         border: "1px solid #ccc",
         borderRadius: "8px",
-      }}
+        ...theme.applyStyles("dark", { borderColor: "divider" }),
+      })}
     >
       <Typography variant="h5" textAlign="center" mb={2}>
         Register

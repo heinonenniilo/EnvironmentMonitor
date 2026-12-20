@@ -22,7 +22,8 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
       justifyContent="center"
       alignItems="center"
       sx={{
-        backgroundColor: "rgba(255,255,255,0.5)",
+        backgroundColor: (theme) =>
+          `color-mix(in srgb, ${theme.vars.palette.background.paper} 50%, transparent)`,
         zIndex: 2,
       }}
     >

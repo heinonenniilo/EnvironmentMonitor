@@ -1,7 +1,7 @@
 import "chartjs-adapter-moment";
 import { MeasurementTypes } from "../../enums/measurementTypes";
 import { type Sensor } from "../../models/sensor";
-import { Box, Dialog, DialogContent, DialogTitle } from "@mui/material";
+import { Box, Dialog, DialogContent, DialogTitle, useColorScheme } from "@mui/material";
 import { type MeasurementsViewModel } from "../../models/measurementsBySensor";
 import {
   Chart,
@@ -100,6 +100,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   onSetAutoScale,
   onRefresh,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const darkMode = colorScheme === "dark";
   const singleDevice =
     entities && entities.length === 1 ? entities[0] : undefined;
 
@@ -241,7 +243,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         const isHighlighted = highlightedSensorIdentifier
           ? s.sensorIdentifier === highlightedSensorIdentifier
           : highlightedDatasetLabel === s.label;
-        const color = getColor(idx);
+        const color = getColor(idx, darkMode);
         const hasExternalHighlight = highlightedSensorIdentifier !== null;
 
         return {
@@ -264,7 +266,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, highlightedDatasetLabel, highlightedSensorIdentifier]);
+  }, [model, highlightedDatasetLabel, highlightedSensorIdentifier, darkMode]);
 
   const getInfoValues = () => {
     const returnArray: MeasurementInfo[] = [];

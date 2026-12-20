@@ -23,7 +23,14 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   return (
     <AppBar
       position="fixed"
-      sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}
+      sx={(theme) => ({
+        zIndex: theme.zIndex.drawer + 1,
+        ...theme.applyStyles("dark", {
+          bgcolor: "background.paper",
+          color: "text.primary",
+          backgroundImage: "none",
+        }),
+      })}
     >
       {!drawDesktop ? (
         <MobileMenu

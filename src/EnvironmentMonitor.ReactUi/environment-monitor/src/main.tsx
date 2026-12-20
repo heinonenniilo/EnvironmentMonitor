@@ -16,7 +16,7 @@ import { LocationsView } from "./containers/LocationsView";
 import { LocationView } from "./containers/LocationView";
 import { store } from "./setup/appStore";
 import { DeviceMessagesView } from "./containers/DeviceMessagesView";
-import { ThemeProvider } from "@mui/material";
+import { GlobalStyles, ThemeProvider } from "@mui/material";
 import { baseTheme } from "./utilities/baseTheme";
 import { PublicMeasurementsView } from "./containers/PublicMeasurementsView";
 import { PublicSensorMeasurementsView } from "./containers/PublicSensorMeasurementsView";
@@ -41,6 +41,14 @@ createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <BrowserRouter>
         <ThemeProvider theme={baseTheme}>
+          <GlobalStyles
+            styles={(theme) => ({
+              body: {
+                backgroundColor: theme.vars.palette.background.default,
+                color: theme.vars.palette.text.primary,
+              },
+            })}
+          />
           <App>
             <Routes>
               <Route path={routes.main} element={<PublicMeasurementsView />} />

@@ -1,10 +1,10 @@
 import type moment from "moment";
 import type { Entity } from "../models/entity";
 
-export const getColor = (index: number): string => {
+export const getColor = (index: number, darkMode: boolean): string => {
   const hue = (index * 137.508) % 360;
   const sat = 70;
-  const light = index % 2 === 0 ? 45 : 65;
+  const light = (index % 2 === 0 ? 45 : 65) + (darkMode ? 15 : 0);
   return `hsl(${hue}, ${sat}%, ${light}%)`;
 };
 

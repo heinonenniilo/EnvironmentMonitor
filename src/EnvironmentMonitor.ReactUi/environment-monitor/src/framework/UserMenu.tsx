@@ -6,6 +6,7 @@ import {
   Menu,
   MenuItem,
   Typography,
+  type Theme,
 } from "@mui/material";
 import React from "react";
 import type { User } from "../models/user";
@@ -52,23 +53,24 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   const getProviderIcon = () => {
     if (!showProviderIcon || !user?.authenticationProvider) return null;
 
-    const baseIconProps = {
+    const baseIconProps = (theme: Theme) => ({
       fontSize: 24,
       mr: 0.5,
       verticalAlign: "middle",
       color: "#000000",
-    };
+      ...theme.applyStyles("dark", { color: "text.secondary" }),
+    });
 
     const provider = user.authenticationProvider.toLowerCase();
 
     if (provider === "google") {
-      return <Google sx={{ ...baseIconProps }} />;
+      return <Google sx={baseIconProps} />;
     }
     if (provider === "microsoft") {
-      return <Microsoft sx={{ ...baseIconProps }} />;
+      return <Microsoft sx={baseIconProps} />;
     }
     if (provider === "github") {
-      return <GitHub sx={{ ...baseIconProps }} />;
+      return <GitHub sx={baseIconProps} />;
     }
     return null;
   };

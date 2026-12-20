@@ -168,7 +168,8 @@ export const DeviceImage: React.FC<DeviceImageProps> = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: "rgba(255,255,255,0.6)",
+                  backgroundColor: (theme) =>
+                    `color-mix(in srgb, ${theme.vars.palette.background.paper} 60%, transparent)`,
                   zIndex: 1,
                 }}
               >

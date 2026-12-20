@@ -108,8 +108,8 @@ export const EditQueuedCommandDialog: React.FC<
             </Typography>
             <Box
               component="pre"
-              sx={{
-                backgroundColor: (theme) => theme.palette.grey[100],
+              sx={(theme) => ({
+                backgroundColor: "grey.100",
                 padding: 2,
                 borderRadius: 1,
                 overflow: "auto",
@@ -120,7 +120,8 @@ export const EditQueuedCommandDialog: React.FC<
                 wordBreak: "break-word",
                 margin: 0,
                 mt: 1,
-              }}
+                ...theme.applyStyles("dark", { backgroundColor: "action.hover" }),
+              })}
             >
               {formatJsonMessage(command.message)}
             </Box>

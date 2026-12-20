@@ -481,7 +481,7 @@ export const SensorsDialog: React.FC<SensorsDialogProps> = ({
               }
               return "";
             }}
-            sx={{
+            sx={(theme) => ({
               "& .virtual-sensor-row-added": {
                 backgroundColor: "success.light",
                 "& .MuiDataGrid-cell": {
@@ -492,7 +492,12 @@ export const SensorsDialog: React.FC<SensorsDialogProps> = ({
                 backgroundColor: "action.hover",
                 textDecoration: "line-through",
               },
-            }}
+              ...theme.applyStyles("dark", {
+                "& .virtual-sensor-row-added": {
+                  backgroundColor: `color-mix(in srgb, ${theme.vars.palette.success.main} 16%, transparent)`,
+                },
+              }),
+            })}
           />
         </Box>
       </DialogContent>
