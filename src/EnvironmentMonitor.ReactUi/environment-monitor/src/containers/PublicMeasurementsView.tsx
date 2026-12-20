@@ -13,11 +13,12 @@ import moment from "moment";
 import { MultiSensorGraph } from "../components/Measurements/MultiSensorGraph";
 import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
 import { Box, IconButton, Paper, Tooltip } from "@mui/material";
-import { Refresh } from "@mui/icons-material";
+import { Fullscreen, Refresh } from "@mui/icons-material";
 import { getMeasurementInfoRows } from "../utilities/measurementUtils";
 import type { Measurement } from "../models/measurement";
 import type { MeasurementTypes } from "../enums/measurementTypes";
 import { MeasurementsDialog } from "../components/Measurements/MeasurementsDialog";
+import { MeasurementPanelHeading } from "../components/Measurements/MeasurementPanelHeading";
 import {
   MeasurementsInfoTable,
   type MeasurementInfo,
@@ -49,6 +50,7 @@ type HoverSource = "map" | "table" | "legend";
 
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isGraphFullScreen, setIsGraphFullScreen] = useState(false);
   const [highlightedMeasurement, setHighlightedMeasurement] = useState<
     (MeasurementSelection & { source: HoverSource | "selection" }) | null
   >(null);
@@ -59,6 +61,8 @@ export const PublicMeasurementsView: React.FC = () => {
   const apiHook = useApiHook().measureHook;
   const dispatch = useDispatch();
   const timeRange = useSelector(getDashboardTimeRange);
+  const timeRangeLabel = `Last ${timeRange} h`;
+  const graphTitle = `Measurement trends - ${timeRangeLabel}`;
   const selectedMeasurementTypes = useSelector(getSelectedMeasurementTypes);
   const [model, setModel] = useState<MeasurementsViewModel | undefined>(
     undefined,
@@ -121,6 +125,7 @@ export const PublicMeasurementsView: React.FC = () => {
         setIsLoading(false);
       });
   };
+
   useEffect(() => {
     loadMeasurements();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -139,7 +144,11 @@ export const PublicMeasurementsView: React.FC = () => {
             onSelectTimeRange={handleTimeRangeChange}
           />
           <Tooltip title="Refresh">
-            <IconButton onClick={loadMeasurements} size="medium">
+            <IconButton
+              aria-label="Refresh measurements"
+              onClick={loadMeasurements}
+              size="medium"
+            >
               <Refresh />
             </IconButton>
           </Tooltip>
@@ -176,10 +185,24 @@ export const PublicMeasurementsView: React.FC = () => {
         >
           <Paper
             component="section"
-            aria-label="Graphs"
+            aria-labelledby="public-trends"
             elevation={0}
             sx={{ ...visualPanelStyle, gridArea: "trends" }}
           >
+            <MeasurementPanelHeading
+              id="public-trends"
+              title={graphTitle}
+              action={
+                <Tooltip title="Full screen">
+                  <IconButton
+                    aria-label="Open chart in full screen"
+                    onClick={() => setIsGraphFullScreen(true)}
+                  >
+                    <Fullscreen />
+                  </IconButton>
+                </Tooltip>
+              }
+            />
             <Box
               sx={{
                 display: "flex",
@@ -192,13 +215,15 @@ export const PublicMeasurementsView: React.FC = () => {
               <MultiSensorGraph
                 sensors={model?.sensors}
                 model={model}
-                title={`Measurement trends · Last ${timeRange} h`}
+                title={graphTitle}
+                hideHeader
                 hideInfo
                 useAutoScale
                 hideUseAutoScale
                 fitAvailableHeight
                 enableHighlightOnRowHover
-                showFullScreenIcon
+                isFullScreen={isGraphFullScreen}
+                onSetFullScreen={setIsGraphFullScreen}
                 highlightedSensorIdentifier={
                   highlightedMeasurement?.sensorIdentifier ?? null
                 }
@@ -218,10 +243,14 @@ export const PublicMeasurementsView: React.FC = () => {
           </Paper>
           <Paper
             component="section"
-            aria-label="Sensor locations"
+            aria-labelledby="public-map"
             elevation={0}
             sx={{ ...visualPanelStyle, gridArea: "map" }}
           >
+            <MeasurementPanelHeading
+              id="public-map"
+              title="Latest readings by location"
+            />
             <MeasurementsMap
               model={model}
               measurementTypes={selectedMeasurementTypes}
@@ -244,10 +273,14 @@ export const PublicMeasurementsView: React.FC = () => {
           </Paper>
           <Paper
             component="section"
-            aria-label="Measurements"
+            aria-labelledby="public-readings"
             elevation={0}
             sx={{ ...panelStyle, gridArea: "readings" }}
           >
+            <MeasurementPanelHeading
+              id="public-readings"
+              title={`Summary - ${timeRangeLabel}`}
+            />
             <Box
               sx={{
                 flex: 1,
