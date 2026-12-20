@@ -374,7 +374,10 @@ export const PublicMeasurementsView: React.FC = () => {
         isOpen={readingDetails !== null}
         measurements={readingDetails?.measurements ?? []}
         title={readingDetails?.title}
-        onClose={() => setReadingDetails(null)}
+        onClose={() => {
+          setReadingDetails(null);
+          selectMeasurement(null);
+        }}
       />
     </AppContentWrapper>
   );
