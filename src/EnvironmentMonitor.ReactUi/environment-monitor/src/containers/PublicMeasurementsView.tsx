@@ -12,9 +12,8 @@ import { TimeRangeSelectorComponent } from "../components/Measurements/TimeRange
 import moment from "moment";
 import { MultiSensorGraph } from "../components/Measurements/MultiSensorGraph";
 import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
-import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
-import { Fullscreen, Refresh } from "@mui/icons-material";
-import { getFormattedDate } from "../utilities/datetimeUtils";
+import { Box, IconButton, Paper, Tooltip } from "@mui/material";
+import { Refresh } from "@mui/icons-material";
 import { getMeasurementInfoRows } from "../utilities/measurementUtils";
 import type { Measurement } from "../models/measurement";
 import type { MeasurementTypes } from "../enums/measurementTypes";
@@ -41,17 +40,6 @@ const visualPanelStyle = {
   height: { xs: "60svh", lg: "auto" },
 } as const;
 
-const panelHeaderStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  flexShrink: 0,
-  minHeight: 48,
-  px: 2,
-  borderBottom: "1px solid",
-  borderColor: "divider",
-} as const;
-
 interface MeasurementSelection {
   sensorIdentifier: string;
   measurementType?: MeasurementTypes;
@@ -61,7 +49,6 @@ type HoverSource = "map" | "table" | "legend";
 
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isFullScreen, setIsFullScreen] = useState(false);
   const [highlightedMeasurement, setHighlightedMeasurement] = useState<
     (MeasurementSelection & { source: HoverSource | "selection" }) | null
   >(null);
@@ -80,18 +67,7 @@ export const PublicMeasurementsView: React.FC = () => {
     () => getMeasurementInfoRows(model?.measurements, model?.sensors),
     [model],
   );
-  const latestReading = useMemo(() => {
-    let latest: Date | undefined;
-    for (const sensor of model?.measurements ?? []) {
-      for (const reading of Object.values(sensor.latestValues)) {
-        const time = new Date(reading.timestamp);
-        if (Number.isFinite(time.getTime()) && (!latest || time > latest)) {
-          latest = time;
-        }
-      }
-    }
-    return latest;
-  }, [model]);
+
   const updateHover = (
     source: HoverSource,
     selection: MeasurementSelection | null,
@@ -151,63 +127,37 @@ export const PublicMeasurementsView: React.FC = () => {
   }, [timeRange]);
 
   return (
-    <AppContentWrapper isLoading={isLoading} allowFullWidth usePageScroll>
+    <AppContentWrapper
+      isLoading={isLoading}
+      allowFullWidth
+      usePageScroll
+      title="Environment overview"
+      titleComponent={
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <TimeRangeSelectorComponent
+            timeRange={timeRange}
+            onSelectTimeRange={handleTimeRangeChange}
+          />
+          <Tooltip title="Refresh">
+            <IconButton onClick={loadMeasurements} size="medium">
+              <Refresh />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      }
+    >
       <Box
         component="main"
         aria-busy={isLoading}
         sx={{
           display: "grid",
-          gridTemplateRows: { lg: "auto minmax(0, 1fr)" },
-          height: { lg: "calc(100dvh - 60px)" },
+          gridTemplateRows: { lg: "minmax(0, 1fr)" },
+          height: { lg: "calc(100dvh - 124px)" },
           boxSizing: "border-box",
-          pt: 2,
+          pt: 1,
           pb: 3,
         }}
       >
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 1,
-            mb: 2,
-          }}
-        >
-          <Typography component="h1" variant="h5" fontWeight={600}>
-            Latest measurements
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            {latestReading && (
-              <Typography variant="body2" color="text.secondary">
-                Last reading{" "}
-                <time dateTime={latestReading.toISOString()}>
-                  {getFormattedDate(latestReading)}
-                </time>
-              </Typography>
-            )}
-            <TimeRangeSelectorComponent
-              timeRange={timeRange}
-              onSelectTimeRange={handleTimeRangeChange}
-              showDropdownIcon
-            />
-            <Tooltip title="Refresh">
-              <IconButton
-                aria-label="Refresh measurements"
-                onClick={loadMeasurements}
-              >
-                <Refresh />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Box>
         <Box
           sx={{
             display: "grid",
@@ -226,28 +176,10 @@ export const PublicMeasurementsView: React.FC = () => {
         >
           <Paper
             component="section"
-            aria-labelledby="public-trends"
+            aria-label="Graphs"
             elevation={0}
             sx={{ ...visualPanelStyle, gridArea: "trends" }}
           >
-            <Box sx={panelHeaderStyle}>
-              <Typography
-                id="public-trends"
-                component="h2"
-                variant="subtitle1"
-                fontWeight={600}
-              >
-                Measurement trends
-              </Typography>
-              <Tooltip title="Full screen">
-                <IconButton
-                  aria-label="Open chart in full screen"
-                  onClick={() => setIsFullScreen(true)}
-                >
-                  <Fullscreen />
-                </IconButton>
-              </Tooltip>
-            </Box>
             <Box
               sx={{
                 display: "flex",
@@ -261,14 +193,12 @@ export const PublicMeasurementsView: React.FC = () => {
                 sensors={model?.sensors}
                 model={model}
                 title={`Measurement trends · Last ${timeRange} h`}
-                hideHeader
                 hideInfo
                 useAutoScale
                 hideUseAutoScale
                 fitAvailableHeight
                 enableHighlightOnRowHover
-                isFullScreen={isFullScreen}
-                onSetFullScreen={setIsFullScreen}
+                showFullScreenIcon
                 highlightedSensorIdentifier={
                   highlightedMeasurement?.sensorIdentifier ?? null
                 }
@@ -278,7 +208,9 @@ export const PublicMeasurementsView: React.FC = () => {
                 onLegendHover={(sensorIdentifier, measurementType) =>
                   updateHover(
                     "legend",
-                    sensorIdentifier ? { sensorIdentifier, measurementType } : null,
+                    sensorIdentifier
+                      ? { sensorIdentifier, measurementType }
+                      : null,
                   )
                 }
               />
@@ -286,20 +218,10 @@ export const PublicMeasurementsView: React.FC = () => {
           </Paper>
           <Paper
             component="section"
-            aria-labelledby="public-sensor-map"
+            aria-label="Sensor locations"
             elevation={0}
             sx={{ ...visualPanelStyle, gridArea: "map" }}
           >
-            <Box sx={panelHeaderStyle}>
-              <Typography
-                id="public-sensor-map"
-                component="h2"
-                variant="subtitle1"
-                fontWeight={600}
-              >
-                Sensor locations
-              </Typography>
-            </Box>
             <MeasurementsMap
               model={model}
               measurementTypes={selectedMeasurementTypes}
@@ -322,20 +244,10 @@ export const PublicMeasurementsView: React.FC = () => {
           </Paper>
           <Paper
             component="section"
-            aria-labelledby="public-readings"
+            aria-label="Measurements"
             elevation={0}
             sx={{ ...panelStyle, gridArea: "readings" }}
           >
-            <Box sx={panelHeaderStyle}>
-              <Typography
-                id="public-readings"
-                component="h2"
-                variant="subtitle1"
-                fontWeight={600}
-              >
-                Measurements
-              </Typography>
-            </Box>
             <Box
               sx={{
                 flex: 1,
