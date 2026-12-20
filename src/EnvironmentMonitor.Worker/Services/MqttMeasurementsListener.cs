@@ -32,6 +32,7 @@ namespace EnvironmentMonitor.Worker.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            _logger.LogInformation($"Starting MQTT measurements listener on topic '{_settings.MeasurementsSubscriptionTopic}'");
             await using var subscription = await _mqttConnection.Subscribe(_settings.MeasurementsSubscriptionTopic, HandleMessage, stoppingToken);
             try
             {

@@ -3,6 +3,7 @@ using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using EnvironmentMonitor.Domain.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System;
 
 namespace EnvironmentMonitor.Infrastructure.Extensions
@@ -14,7 +15,8 @@ namespace EnvironmentMonitor.Infrastructure.Extensions
         /// Locally defined configuration (environment variables, user secrets, command line) keeps
         /// priority over Key Vault, since those sources are re-added after the Key Vault provider.
         /// </summary>
-        public static IConfigurationBuilder AddKeyVaultAppSettings(this IConfigurationBuilder configuration, string[]? args = null)
+        /// <param name="logger">Optional bootstrap logger, since the host's logging is not available before the host is built.</param>
+        public static IConfigurationBuilder AddKeyVaultAppSettings(this IConfigurationBuilder configuration, string[]? args = null, ILogger? logger = null)
         {
             var dataProtectionKeysSettings = new DataProtectionKeysSettings();
             var currentConfiguration = configuration as IConfiguration ?? configuration.Build();
@@ -23,6 +25,7 @@ namespace EnvironmentMonitor.Infrastructure.Extensions
             if (!dataProtectionKeysSettings.GetAppSettings ||
                 (string.IsNullOrEmpty(dataProtectionKeysSettings.KeyVaultKeyIdentifier) && string.IsNullOrEmpty(dataProtectionKeysSettings.KeyVaulUri)))
             {
+                logger?.LogInformation("Key Vault app settings not used (DataProtectionKeysSettings:GetAppSettings is false or Key Vault location is not defined)");
                 return configuration;
             }
 
@@ -54,6 +57,7 @@ namespace EnvironmentMonitor.Infrastructure.Extensions
                 secretClient = new SecretClient(vaultUri, new DefaultAzureCredential());
             }
 
+            logger?.LogInformation($"Adding Azure Key Vault '{vaultUri}' as a configuration source");
             configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
             // Re-add local sources so that they override values coming from Key Vault.
