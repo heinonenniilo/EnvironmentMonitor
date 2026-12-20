@@ -70,6 +70,9 @@ export interface MultiSensorGraphProps {
   showFullScreenIcon?: boolean;
   highlightedSensorIdentifier?: string | null;
   highlightedMeasurementType?: MeasurementTypes;
+  onLegendHover?: (
+    measurement: Pick<GraphDataset, "sensorIdentifier" | "measurementType"> | null,
+  ) => void;
   onSetAutoScale?: (state: boolean) => void;
   onRefresh?: () => void;
   onSetFullScreen?: (state: boolean) => void;
@@ -100,6 +103,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   showFullScreenIcon,
   highlightedSensorIdentifier,
   highlightedMeasurementType,
+  onLegendHover,
   isFullScreen: isFullScreenProp,
   onSetFullScreen,
   onSetAutoScale,
@@ -122,6 +126,19 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   const [isFullScreen, setIsFullScreen] = useState(false);
   const chartRef = useRef<any>(null); // Types?
 
+  const handleLegendHover = (datasetLabel: string, dataset: GraphDataset) => {
+    setHighlightedDatasetLabel(datasetLabel);
+    onLegendHover?.({
+      sensorIdentifier: dataset.sensorIdentifier,
+      measurementType: dataset.measurementType,
+    });
+  };
+
+  const handleLegendLeave = () => {
+    setHighlightedDatasetLabel(null);
+    onLegendHover?.(null);
+  };
+
   useEffect(() => {
     if (useAutoScale !== undefined) {
       setAutoScale(useAutoScale);
@@ -142,6 +159,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   };
 
   const handleSetFullScreen = (state: boolean) => {
+    if (!state) handleLegendLeave();
     if (onSetFullScreen) {
       onSetFullScreen(state);
     } else {
@@ -400,12 +418,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
                   dataset.measurementType,
                 );
               }}
-              onLegendHover={(datasetLabel) => {
-                setHighlightedDatasetLabel(datasetLabel);
-              }}
-              onLegendLeave={() => {
-                setHighlightedDatasetLabel(null);
-              }}
+              onLegendHover={handleLegendHover}
+              onLegendLeave={handleLegendLeave}
               onDatasetToggle={(datasetIndex, hidden) => {
                 if (hidden) {
                   setHiddenDatasetIds((prev) => [...prev, datasetIndex]);
@@ -486,12 +500,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
                 dataset.measurementType,
               );
             }}
-            onLegendHover={(datasetLabel) => {
-              setHighlightedDatasetLabel(datasetLabel);
-            }}
-            onLegendLeave={() => {
-              setHighlightedDatasetLabel(null);
-            }}
+            onLegendHover={handleLegendHover}
+            onLegendLeave={handleLegendLeave}
             onDatasetToggle={(datasetIndex, hidden) => {
               if (hidden) {
                 setHiddenDatasetIds((prev) => [...prev, datasetIndex]);

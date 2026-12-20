@@ -15,7 +15,7 @@ export interface LineGraphProps {
   showMeasurementsOnDatasetClick?: boolean;
   enableHighlightOnRowHover?: boolean;
   onLegendClick?: (datasetIndex: number, dataset: any) => void;
-  onLegendHover?: (datasetLabel: string) => void;
+  onLegendHover?: (datasetLabel: string, dataset: GraphDataset) => void;
   onLegendLeave?: () => void;
   onDatasetToggle?: (datasetIndex: number, hidden: boolean) => void;
 }
@@ -106,7 +106,7 @@ export const LineGraph: React.FC<LineGraphProps> = ({
           ) {
             const dataset = datasets[legendItem.datasetIndex];
             if (dataset) {
-              onLegendHover(dataset.label);
+              onLegendHover(dataset.label, dataset);
             }
           }
         },

@@ -17,6 +17,7 @@ import { Fullscreen, Refresh } from "@mui/icons-material";
 import { getFormattedDate } from "../utilities/datetimeUtils";
 import { getMeasurementInfoRows } from "../utilities/measurementUtils";
 import type { Measurement } from "../models/measurement";
+import type { MeasurementTypes } from "../enums/measurementTypes";
 import { MeasurementsDialog } from "../components/Measurements/MeasurementsDialog";
 import {
   MeasurementsInfoTable,
@@ -51,13 +52,19 @@ const panelHeaderStyle = {
   borderColor: "divider",
 } as const;
 
+interface MeasurementSelection {
+  sensorIdentifier: string;
+  measurementType?: MeasurementTypes;
+}
+
+type HoverSource = "map" | "table" | "legend";
+
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [hoveredSensorIdentifier, setHoveredSensorIdentifier] = useState<
-    string | null
+  const [highlightedMeasurement, setHighlightedMeasurement] = useState<
+    (MeasurementSelection & { source: HoverSource | "selection" }) | null
   >(null);
-  const [hoveredReading, setHoveredReading] = useState<MeasurementInfo | null>(null);
   const [readingDetails, setReadingDetails] = useState<{
     title: string;
     measurements: Measurement[];
@@ -85,12 +92,33 @@ export const PublicMeasurementsView: React.FC = () => {
     }
     return latest;
   }, [model]);
+  const updateHover = (
+    source: HoverSource,
+    selection: MeasurementSelection | null,
+  ) => {
+    setHighlightedMeasurement((current) => {
+      if (current?.source === "selection") return current;
+      if (selection) return { ...selection, source };
+      return current?.source === source ? null : current;
+    });
+  };
+
+  const selectMeasurement = (selection: MeasurementSelection | null) => {
+    setHighlightedMeasurement(
+      selection ? { ...selection, source: "selection" } : null,
+    );
+  };
 
   const handleTimeRangeChange = (selection: number) => {
     dispatch(setDashboardTimeRange(selection));
   };
 
   const handleReadingClick = (row: MeasurementInfo) => {
+    if (!row.sensorIdentifier) return;
+    selectMeasurement({
+      sensorIdentifier: row.sensorIdentifier,
+      measurementType: row.type,
+    });
     const readings = model?.measurements
       .find((group) => group.sensorIdentifier === row.sensorIdentifier)
       ?.measurements.filter((reading) => reading.typeId === row.type);
@@ -228,11 +256,10 @@ export const PublicMeasurementsView: React.FC = () => {
                 isFullScreen={isFullScreen}
                 onSetFullScreen={setIsFullScreen}
                 highlightedSensorIdentifier={
-                  hoveredReading?.sensorIdentifier ?? hoveredSensorIdentifier
+                  highlightedMeasurement?.sensorIdentifier ?? null
                 }
-                highlightedMeasurementType={
-                  hoveredReading?.sensorIdentifier ? hoveredReading.type : undefined
-                }
+                highlightedMeasurementType={highlightedMeasurement?.measurementType}
+                onLegendHover={(measurement) => updateHover("legend", measurement)}
               />
             </Box>
           </Paper>
@@ -256,7 +283,13 @@ export const PublicMeasurementsView: React.FC = () => {
               model={model}
               measurementTypes={selectedMeasurementTypes}
               minHeight={null}
-              onHoveredSensorIdentifierChange={setHoveredSensorIdentifier}
+              highlightedSensorIdentifier={highlightedMeasurement?.sensorIdentifier}
+              onHoveredSensorIdentifierChange={(sensorIdentifier) =>
+                updateHover("map", sensorIdentifier ? { sensorIdentifier } : null)
+              }
+              onSelectedSensorIdentifierChange={(sensorIdentifier) =>
+                selectMeasurement(sensorIdentifier ? { sensorIdentifier } : null)
+              }
             />
           </Paper>
           <Paper
@@ -279,7 +312,23 @@ export const PublicMeasurementsView: React.FC = () => {
               <MeasurementsInfoTable
                 infoRows={measurementRows}
                 latestFirst
-                onHover={readingDetails ? undefined : setHoveredReading}
+                isRowHighlighted={(row) =>
+                  highlightedMeasurement !== null &&
+                    row.sensorIdentifier === highlightedMeasurement.sensorIdentifier &&
+                    (highlightedMeasurement.measurementType === undefined ||
+                      row.type === highlightedMeasurement.measurementType)
+                }
+                onHover={(row) =>
+                  updateHover(
+                    "table",
+                    row?.sensorIdentifier
+                      ? {
+                          sensorIdentifier: row.sensorIdentifier,
+                          measurementType: row.type,
+                        }
+                      : null,
+                  )
+                }
                 onClick={handleReadingClick}
               />
             </Box>
@@ -289,12 +338,8 @@ export const PublicMeasurementsView: React.FC = () => {
       <MeasurementsDialog
         isOpen={readingDetails !== null}
         measurements={readingDetails?.measurements ?? []}
-        sensors={model?.sensors}
         title={readingDetails?.title}
-        onClose={() => {
-          setReadingDetails(null);
-          setHoveredReading(null);
-        }}
+        onClose={() => setReadingDetails(null)}
       />
     </AppContentWrapper>
   );

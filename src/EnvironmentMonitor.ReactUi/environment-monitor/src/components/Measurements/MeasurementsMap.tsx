@@ -1,5 +1,5 @@
-import { Box, Typography } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { Box, Typography, useTheme } from "@mui/material";
+import { useEffect, useMemo } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -29,7 +29,9 @@ export interface MeasurementsMapProps {
   model: MeasurementsViewModel | undefined;
   measurementTypes?: number[];
   minHeight?: number | null;
+  highlightedSensorIdentifier?: string | null;
   onHoveredSensorIdentifierChange?: (sensorIdentifier: string | null) => void;
+  onSelectedSensorIdentifierChange?: (sensorIdentifier: string | null) => void;
 }
 
 interface SensorMapItem {
@@ -237,7 +239,9 @@ const SensorPopupContent: React.FC<SensorPopupContentProps> = ({
       >
         {getSensorTitle(item.sensor)}
       </Typography>
-      <Box sx={{ width: "min(320px, calc(100vw - 120px))", height: 200, mt: 0.5 }}>
+      <Box
+        sx={{ width: "min(320px, calc(100vw - 120px))", height: 200, mt: 0.5 }}
+      >
         <MultiSensorGraph
           sensors={[item.sensor]}
           model={{
@@ -264,14 +268,11 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
   model,
   measurementTypes,
   minHeight = 360,
+  highlightedSensorIdentifier,
   onHoveredSensorIdentifierChange,
+  onSelectedSensorIdentifierChange,
 }) => {
-  const [hoveredSensorIdentifier, setHoveredSensorIdentifier] = useState<
-    string | null
-  >(null);
-  const [selectedSensorIdentifier, setSelectedSensorIdentifier] = useState<
-    string | null
-  >(null);
+  const theme = useTheme();
 
   const sensorsWithCoordinates = useMemo(() => {
     const availableSensors = model?.sensors ?? [];
@@ -316,16 +317,6 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
       );
   }, [measurementTypes, model]);
 
-  useEffect(() => {
-    onHoveredSensorIdentifierChange?.(
-      selectedSensorIdentifier ?? hoveredSensorIdentifier,
-    );
-  }, [
-    hoveredSensorIdentifier,
-    onHoveredSensorIdentifierChange,
-    selectedSensorIdentifier,
-  ]);
-
   return (
     <Box
       sx={{
@@ -348,7 +339,9 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
             p: 2,
           }}
         >
-          <Typography variant="body2">No sensor locations to display.</Typography>
+          <Typography variant="body2">
+            No sensor locations to display.
+          </Typography>
         </Box>
       ) : (
         <Box
@@ -390,25 +383,29 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
                 backgroundColor: "background.default",
               },
               "& .leaflet-tile-pane": {
-                filter: "invert(1) hue-rotate(180deg) brightness(0.82) saturate(0.8)",
+                filter:
+                  "invert(1) hue-rotate(180deg) brightness(0.82) saturate(0.8)",
               },
-              "& .leaflet-bar a, & .leaflet-popup-content-wrapper, & .leaflet-popup-tip, & .leaflet-control-attribution, & .leaflet-tooltip.sensor-tooltip, & .leaflet-tooltip.sensor-summary-tooltip": {
-                backgroundColor: "background.paper",
-                color: "text.primary",
-                borderColor: "divider",
-              },
+              "& .leaflet-bar a, & .leaflet-popup-content-wrapper, & .leaflet-popup-tip, & .leaflet-control-attribution, & .leaflet-tooltip.sensor-tooltip, & .leaflet-tooltip.sensor-summary-tooltip":
+                {
+                  backgroundColor: "background.paper",
+                  color: "text.primary",
+                  borderColor: "divider",
+                },
               "& .leaflet-bar a:hover": {
                 backgroundColor: "action.hover",
               },
-              "& .leaflet-bar a.leaflet-disabled, & .leaflet-container a.leaflet-popup-close-button": {
-                color: "text.secondary",
-              },
+              "& .leaflet-bar a.leaflet-disabled, & .leaflet-container a.leaflet-popup-close-button":
+                {
+                  color: "text.secondary",
+                },
               "& .leaflet-control-attribution a": {
                 color: "primary.main",
               },
-              "& .leaflet-tooltip.sensor-tooltip.leaflet-tooltip-right:before": {
-                borderRightColor: theme.vars.palette.background.paper,
-              },
+              "& .leaflet-tooltip.sensor-tooltip.leaflet-tooltip-right:before":
+                {
+                  borderRightColor: theme.vars.palette.background.paper,
+                },
             }),
           })}
         >
@@ -419,9 +416,7 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
             style={{ height: "100%", width: "100%" }}
           >
             <MapInteractionHandler
-              onMapClick={() => {
-                setSelectedSensorIdentifier(null);
-              }}
+              onMapClick={() => onSelectedSensorIdentifierChange?.(null)}
             />
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <MapViewport sensors={sensorsWithCoordinates} />
@@ -429,51 +424,44 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
               const markerColor = getTemperatureColor(
                 item.temperatureMeasurement?.sensorValue,
               );
-              const showHoverTooltip =
-                hoveredSensorIdentifier === item.sensor.identifier &&
-                selectedSensorIdentifier !== item.sensor.identifier;
+              const isHighlighted =
+                highlightedSensorIdentifier === item.sensor.identifier;
 
               return (
                 <CircleMarker
                   key={item.sensor.identifier}
                   center={[item.sensor.latitude!, item.sensor.longitude!]}
-                  radius={9}
+                  radius={isHighlighted ? 12 : 9}
+                  bubblingMouseEvents={false}
                   eventHandlers={{
-                    mouseover: () => {
-                      setHoveredSensorIdentifier(item.sensor.identifier);
-                    },
-                    mouseout: () => {
-                      setHoveredSensorIdentifier((current) =>
-                        current === item.sensor.identifier ? null : current,
-                      );
-                    },
-                    click: () => {
-                      setSelectedSensorIdentifier(item.sensor.identifier);
-                    },
-                    popupclose: () => {
-                      setSelectedSensorIdentifier((current) =>
-                        current === item.sensor.identifier ? null : current,
-                      );
-                    },
+                    mouseover: () =>
+                      onHoveredSensorIdentifierChange?.(item.sensor.identifier),
+                    mouseout: () => onHoveredSensorIdentifierChange?.(null),
+                    click: () =>
+                      onSelectedSensorIdentifierChange?.(
+                        item.sensor.identifier,
+                      ),
                   }}
                   pathOptions={{
-                    color: markerColor.borderColor,
+                    color: isHighlighted
+                      ? theme.vars.palette.text.primary
+                      : markerColor.borderColor,
                     fillColor: markerColor.fillColor,
                     fillOpacity: 0.92,
-                    weight: 3,
+                    weight: isHighlighted ? 5 : 3,
                   }}
                 >
                   <Tooltip
                     permanent
                     direction="right"
-                    offset={[12, 0]}
+                    offset={[isHighlighted ? 17 : 12, 0]}
                     className={
-                      hoveredSensorIdentifier === item.sensor.identifier
+                      isHighlighted
                         ? "sensor-tooltip"
                         : "sensor-summary-tooltip"
                     }
                   >
-                    {showHoverTooltip ? (
+                    {isHighlighted ? (
                       <SensorHoverTooltipContent item={item} />
                     ) : (
                       <Box

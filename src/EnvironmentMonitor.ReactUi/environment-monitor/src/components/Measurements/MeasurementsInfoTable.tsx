@@ -23,6 +23,7 @@ export interface MeasurementsInfoTableProps {
   latestFirst?: boolean;
   onClick?: (info: MeasurementInfo) => void;
   onHover?: (info: MeasurementInfo | null) => void;
+  isRowHighlighted?: (info: MeasurementInfo) => boolean;
   showSeconds?: boolean;
 }
 
@@ -47,6 +48,7 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
   latestFirst,
   onClick,
   onHover,
+  isRowHighlighted,
   showSeconds,
 }) => {
   const getLabel = (row: MeasurementInfo) => {
@@ -102,6 +104,7 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
           {infoRows.map((r, idx) => {
             return (
               <TableRow
+                selected={isRowHighlighted?.(r)}
                 sx={{
                   "&:last-child td, &:last-child th": { border: 0 },
                   cursor: onClick || onHover ? "pointer" : undefined,
