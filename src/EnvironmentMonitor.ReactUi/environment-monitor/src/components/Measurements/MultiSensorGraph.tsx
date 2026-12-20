@@ -71,7 +71,8 @@ export interface MultiSensorGraphProps {
   highlightedSensorIdentifier?: string | null;
   highlightedMeasurementType?: MeasurementTypes;
   onLegendHover?: (
-    measurement: Pick<GraphDataset, "sensorIdentifier" | "measurementType"> | null,
+    sensorIdentifier: string | null,
+    measurementType?: MeasurementTypes,
   ) => void;
   onSetAutoScale?: (state: boolean) => void;
   onRefresh?: () => void;
@@ -128,10 +129,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
 
   const handleLegendHover = (datasetLabel: string, dataset: GraphDataset) => {
     setHighlightedDatasetLabel(datasetLabel);
-    onLegendHover?.({
-      sensorIdentifier: dataset.sensorIdentifier,
-      measurementType: dataset.measurementType,
-    });
+    onLegendHover?.(dataset.sensorIdentifier, dataset.measurementType);
   };
 
   const handleLegendLeave = () => {

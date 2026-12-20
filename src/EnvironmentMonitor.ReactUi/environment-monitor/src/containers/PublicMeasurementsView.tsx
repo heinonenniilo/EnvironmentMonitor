@@ -275,8 +275,11 @@ export const PublicMeasurementsView: React.FC = () => {
                 highlightedMeasurementType={
                   highlightedMeasurement?.measurementType
                 }
-                onLegendHover={(measurement) =>
-                  updateHover("legend", measurement)
+                onLegendHover={(sensorIdentifier, measurementType) =>
+                  updateHover(
+                    "legend",
+                    sensorIdentifier ? { sensorIdentifier, measurementType } : null,
+                  )
                 }
               />
             </Box>
