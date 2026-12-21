@@ -99,7 +99,6 @@ export const SensorTable: React.FC<SensorTableProps> = ({
         component={Paper}
         sx={(theme) =>
           theme.applyStyles("dark", {
-            bgcolor: "background.default",
             border: 1,
             borderColor: "divider",
             boxShadow: "none",

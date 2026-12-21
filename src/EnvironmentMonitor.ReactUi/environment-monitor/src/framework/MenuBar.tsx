@@ -26,9 +26,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
       sx={(theme) => ({
         zIndex: theme.zIndex.drawer + 1,
         ...theme.applyStyles("dark", {
-          bgcolor: "background.paper",
           color: "text.primary",
-          backgroundImage: "none",
         }),
       })}
     >

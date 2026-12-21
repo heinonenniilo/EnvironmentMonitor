@@ -30,7 +30,6 @@ export const LocationSensorsTable: React.FC<LocationSensorsTableProps> = ({
       component={Paper}
       sx={(theme) =>
         theme.applyStyles("dark", {
-          bgcolor: "background.default",
           border: 1,
           borderColor: "divider",
           boxShadow: "none",

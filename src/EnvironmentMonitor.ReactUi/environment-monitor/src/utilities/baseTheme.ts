@@ -1,4 +1,4 @@
-import { createTheme } from "@mui/material/styles";
+import { createTheme, type Theme } from "@mui/material/styles";
 
 declare module "@mui/material/styles" {
   interface CssThemeVariables {
@@ -6,14 +6,29 @@ declare module "@mui/material/styles" {
   }
 }
 
+const darkBackground = "#10171d";
+const darkElevatedBackground = "#1a252e";
+
+const darkElevatedSurface = ({ theme }: { theme: Theme }) =>
+  theme.applyStyles("dark", {
+    backgroundColor: darkElevatedBackground,
+    backgroundImage: "none",
+  });
+
 export const baseTheme = createTheme({
   cssVariables: { colorSchemeSelector: "class" },
   components: {
+    MuiAppBar: {
+      styleOverrides: { root: darkElevatedSurface },
+    },
     MuiDialog: {
-      styleOverrides: {
-        paper: ({ theme }) =>
-          theme.applyStyles("dark", { backgroundImage: "none" }),
-      },
+      styleOverrides: { paper: darkElevatedSurface },
+    },
+    MuiDrawer: {
+      styleOverrides: { paper: darkElevatedSurface },
+    },
+    MuiPopover: {
+      styleOverrides: { paper: darkElevatedSurface },
     },
     MuiTableContainer: {
       styleOverrides: {
@@ -36,7 +51,7 @@ export const baseTheme = createTheme({
           dark: "#5e8fa3",
           contrastText: "#101c23",
         },
-        background: { default: "#10171d", paper: "#1a252e" },
+        background: { default: darkBackground, paper: darkBackground },
         text: { primary: "#eef4f7", secondary: "#b5c5ce" },
         divider: "rgba(181, 197, 206, 0.2)",
       },
