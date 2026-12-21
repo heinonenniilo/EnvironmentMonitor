@@ -20,7 +20,8 @@ import {
 } from "../reducers/userInterfaceReducer";
 import { getLocations } from "../reducers/measurementReducer";
 import type { User } from "../models/user";
-import logo from "../assets/logo.png";
+import { AppearanceMenu } from "./AppearanceMenu";
+import { MenuBrand } from "./MenuBrand";
 
 const showHangfireLink = import.meta.env.VITE_SHOW_HANGFIRE_LINK === "true";
 
@@ -94,14 +95,11 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
     if (user) {
       return (
         <Menu
-          id="lock-menu"
+          id="mobile-navigation"
           anchorEl={anchorEl}
           open={open}
           onClose={handleClose}
-          MenuListProps={{
-            "aria-labelledby": "lock-button",
-            role: "listbox",
-          }}
+          slotProps={{ list: { "aria-labelledby": "mobileHamburger" } }}
         >
           <MenuItem
             selected={false}
@@ -323,41 +321,33 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
   // TODO: Check the definition for paddingLeft
   return (
     <Box sx={{ width: "100%", display: "flex", flexDirection: "row" }}>
-      <Box sx={{ display: "flex", flexDirection: "row", pl: 1.5 }}>
+      <Box sx={{ display: "flex", flexDirection: "row", minWidth: 0, pl: 0.5 }}>
+        <MenuBrand />
         <IconButton
           size="large"
-          edge="start"
           color="inherit"
-          aria-label="menu"
+          aria-label="Open navigation menu"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? "mobile-navigation" : undefined}
           id="mobileHamburger"
+          sx={{ display: user ? undefined : "none" }}
           onClick={(event) => {
             setAnchorEl(event.currentTarget);
           }}
         >
           <MenuIcon />
         </IconButton>
-        <IconButton>
-          <Box
-            component="img"
-            src={logo}
-            alt="Logo"
-            sx={{
-              height: 30,
-              cursor: "pointer",
-              display: "flex",
-            }}
-            onClick={() => onNavigate(routes.main)}
-          />
-        </IconButton>
-        <Box sx={{ marginTop: "auto", marginBottom: "auto", mr: 2 }}>
-          <Typography color="text.secondary" variant="subtitle2">
+        <Box sx={{ marginTop: "auto", marginBottom: "auto", minWidth: 0 }}>
+          <Typography color="text.secondary" variant="subtitle2" noWrap>
             Environment Monitor
           </Typography>
         </Box>
         {drawMenu()}
       </Box>
 
-      <Box sx={{ marginLeft: "auto" }}>
+      <Box sx={{ marginLeft: "auto", display: "flex", alignItems: "center", flexShrink: 0 }}>
+        <AppearanceMenu />
         <UserMenu
           user={user}
           handleLogOut={onLogOut}

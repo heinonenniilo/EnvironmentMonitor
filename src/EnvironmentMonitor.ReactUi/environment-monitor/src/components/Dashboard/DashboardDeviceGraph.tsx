@@ -120,7 +120,7 @@ export const DashboardDeviceGraph: React.FC<{
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         border: "1px solid #ccc",
         borderRadius: 2,
         padding: 1,
@@ -133,7 +133,11 @@ export const DashboardDeviceGraph: React.FC<{
         alignItems: "center",
         position: "relative",
         maxHeight: "600px",
-      }}
+        ...theme.applyStyles("dark", {
+          backgroundColor: "background.paper",
+          borderColor: "divider",
+        }),
+      })}
       ref={ref}
     >
       <MultiSensorGraph

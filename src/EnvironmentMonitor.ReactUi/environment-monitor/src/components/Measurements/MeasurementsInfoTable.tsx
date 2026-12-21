@@ -20,8 +20,10 @@ export interface MeasurementsInfoTableProps {
   infoRows: MeasurementInfo[];
   hideMin?: boolean;
   hideMax?: boolean;
+  latestFirst?: boolean;
   onClick?: (info: MeasurementInfo) => void;
   onHover?: (info: MeasurementInfo | null) => void;
+  isRowHighlighted?: (info: MeasurementInfo) => boolean;
   showSeconds?: boolean;
 }
 
@@ -32,6 +34,7 @@ export interface MeasurementInfo {
   label: string;
   device?: Device;
   sensor?: Sensor;
+  sensorIdentifier?: string;
   type?: MeasurementTypes;
   boldDevice?: boolean;
   hideDevice?: boolean;
@@ -42,8 +45,10 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
   infoRows,
   hideMax,
   hideMin,
+  latestFirst,
   onClick,
   onHover,
+  isRowHighlighted,
   showSeconds,
 }) => {
   const getLabel = (row: MeasurementInfo) => {
@@ -75,6 +80,13 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
   };
 
   const showOnlyLatest = hideMin && hideMax;
+  const columnLabels = { latest: "Latest", min: "Min", max: "Max" };
+  const orderedColumns = latestFirst
+    ? (["latest", "min", "max"] as const)
+    : (["min", "max", "latest"] as const);
+  const columns = orderedColumns.filter(
+    (column) => !(column === "min" && hideMin) && !(column === "max" && hideMax),
+  );
   return (
     <TableContainer component={Paper} sx={{ backgroundColor: "inherit" }}>
       <Table size="small" aria-label="a dense table">
@@ -82,9 +94,9 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
           <TableRow>
             {hasDevices() ? <TableCell>Device</TableCell> : null}
             <TableCell>Sensor</TableCell>
-            {hideMin ? null : <TableCell>Min</TableCell>}
-            {hideMax ? null : <TableCell>Max</TableCell>}
-            <TableCell>Latest</TableCell>
+            {columns.map((column) => (
+              <TableCell key={column}>{columnLabels[column]}</TableCell>
+            ))}
             {showOnlyLatest ? <TableCell>Timestamp</TableCell> : null}
           </TableRow>
         </TableHead>
@@ -92,6 +104,7 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
           {infoRows.map((r, idx) => {
             return (
               <TableRow
+                selected={isRowHighlighted?.(r)}
                 sx={{
                   "&:last-child td, &:last-child th": { border: 0 },
                   cursor: onClick || onHover ? "pointer" : undefined,
@@ -110,16 +123,11 @@ export const MeasurementsInfoTable: React.FC<MeasurementsInfoTableProps> = ({
               >
                 {getDeviceLabel(r)}
                 {getLabel(r)}
-                {hideMin ? null : (
-                  <TableCell>{formatMeasurement(r.min)}</TableCell>
-                )}
-                {hideMax ? null : (
-                  <TableCell>{formatMeasurement(r.max)}</TableCell>
-                )}
-
-                <TableCell>
-                  {formatMeasurement(r.latest, showOnlyLatest)}
-                </TableCell>
+                {columns.map((column) => (
+                  <TableCell key={column}>
+                    {formatMeasurement(r[column], showOnlyLatest)}
+                  </TableCell>
+                ))}
                 {showOnlyLatest ? (
                   <TableCell>
                     {getFormattedDate(r.latest.timestamp, false, showSeconds)}

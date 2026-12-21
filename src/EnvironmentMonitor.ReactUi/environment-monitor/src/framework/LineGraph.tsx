@@ -1,3 +1,4 @@
+import { useColorScheme, useTheme } from "@mui/material";
 import { Line } from "react-chartjs-2";
 import type { GraphDataset } from "../models/GraphDataset";
 
@@ -14,7 +15,7 @@ export interface LineGraphProps {
   showMeasurementsOnDatasetClick?: boolean;
   enableHighlightOnRowHover?: boolean;
   onLegendClick?: (datasetIndex: number, dataset: any) => void;
-  onLegendHover?: (datasetLabel: string) => void;
+  onLegendHover?: (datasetLabel: string, dataset: GraphDataset) => void;
   onLegendLeave?: () => void;
   onDatasetToggle?: (datasetIndex: number, hidden: boolean) => void;
 }
@@ -40,6 +41,18 @@ export const LineGraph: React.FC<LineGraphProps> = ({
   onLegendLeave,
   onDatasetToggle,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const theme = useTheme();
+  const palette = theme.colorSchemes[colorScheme ?? "light"]?.palette ?? theme.palette;
+  const isDark = palette.mode === "dark";
+  const axisColors = isDark
+    ? {
+        grid: { color: palette.divider },
+        border: { color: palette.divider },
+        ticks: { color: palette.text.secondary },
+      }
+    : undefined;
+
   const chartOptions = {
     maintainAspectRatio: false,
     plugins: {
@@ -48,12 +61,13 @@ export const LineGraph: React.FC<LineGraphProps> = ({
         display: true,
       },
       colors:
-        useDynamicColors || datasets.length > dynamicColorLimit
-          ? undefined
-          : {
-              forceOverride: true,
-            },
+        isDark
+          ? { enabled: false }
+          : useDynamicColors || datasets.length > dynamicColorLimit
+            ? undefined
+            : { forceOverride: true },
       legend: {
+        labels: axisColors?.ticks,
         onClick: (_event: any, legendItem: any, legend: any) => {
           if (legendItem.datasetIndex === undefined) {
             return;
@@ -92,7 +106,7 @@ export const LineGraph: React.FC<LineGraphProps> = ({
           ) {
             const dataset = datasets[legendItem.datasetIndex];
             if (dataset) {
-              onLegendHover(dataset.label);
+              onLegendHover(dataset.label, dataset);
             }
           }
         },
@@ -131,6 +145,7 @@ export const LineGraph: React.FC<LineGraphProps> = ({
     responsive: true,
     scales: {
       x: {
+        ...axisColors,
         type: "time" as const,
         time: {
           unit: "hour" as const,
@@ -139,6 +154,7 @@ export const LineGraph: React.FC<LineGraphProps> = ({
           },
         },
         ticks: {
+          ...axisColors?.ticks,
           major: {
             enabled: true,
           },
@@ -152,18 +168,22 @@ export const LineGraph: React.FC<LineGraphProps> = ({
         },
       },
       y: {
+        ...axisColors,
         max: yAxisMax,
         min: yAxisMin,
       },
       y1: {
+        ...axisColors,
         max: undefined,
         min: undefined,
         display: hasSecondaryAxis,
         position: "right" as const,
         ticks: {
+          ...axisColors?.ticks,
           callback: (value: any) => `${value} lx`,
         },
         grid: {
+          ...axisColors?.grid,
           drawOnChartArea: false,
         },
       },

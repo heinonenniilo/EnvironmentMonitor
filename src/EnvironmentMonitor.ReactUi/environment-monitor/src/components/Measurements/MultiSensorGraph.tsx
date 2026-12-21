@@ -1,7 +1,7 @@
 import "chartjs-adapter-moment";
 import { MeasurementTypes } from "../../enums/measurementTypes";
 import { type Sensor } from "../../models/sensor";
-import { Box, Dialog, DialogContent, DialogTitle } from "@mui/material";
+import { Box, Dialog, DialogContent, DialogTitle, useColorScheme } from "@mui/material";
 import { type MeasurementsViewModel } from "../../models/measurementsBySensor";
 import {
   Chart,
@@ -15,6 +15,7 @@ import {
 } from "chart.js";
 import {
   getDatasetLabel,
+  getMeasurementInfoRows,
   getMeasurementUnit,
 } from "../../utilities/measurementUtils";
 import {
@@ -52,6 +53,7 @@ export interface MultiSensorGraphProps {
   hideInfo?: boolean;
   hideHeader?: boolean;
   minHeight?: number;
+  fitAvailableHeight?: boolean;
   titleAsLink?: boolean;
   linkToLocationMeasurements?: boolean;
   useAutoScale?: boolean;
@@ -67,6 +69,7 @@ export interface MultiSensorGraphProps {
   enableHighlightOnRowHover?: boolean;
   showFullScreenIcon?: boolean;
   highlightedSensorIdentifier?: string | null;
+  onLegendHover?: (sensorIdentifier: string | null) => void;
   onSetAutoScale?: (state: boolean) => void;
   onRefresh?: () => void;
   onSetFullScreen?: (state: boolean) => void;
@@ -81,6 +84,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   hideInfo,
   hideHeader,
   minHeight,
+  fitAvailableHeight,
   titleAsLink,
   linkToLocationMeasurements,
   useAutoScale,
@@ -95,11 +99,14 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   enableHighlightOnRowHover,
   showFullScreenIcon,
   highlightedSensorIdentifier,
+  onLegendHover,
   isFullScreen: isFullScreenProp,
   onSetFullScreen,
   onSetAutoScale,
   onRefresh,
 }) => {
+  const { colorScheme } = useColorScheme();
+  const darkMode = colorScheme === "dark";
   const singleDevice =
     entities && entities.length === 1 ? entities[0] : undefined;
 
@@ -114,6 +121,16 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   >(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const chartRef = useRef<any>(null); // Types?
+
+  const handleLegendHover = (datasetLabel: string, dataset: GraphDataset) => {
+    setHighlightedDatasetLabel(datasetLabel);
+    onLegendHover?.(dataset.sensorIdentifier);
+  };
+
+  const handleLegendLeave = () => {
+    setHighlightedDatasetLabel(null);
+    onLegendHover?.(null);
+  };
 
   useEffect(() => {
     if (useAutoScale !== undefined) {
@@ -135,6 +152,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   };
 
   const handleSetFullScreen = (state: boolean) => {
+    if (!state) handleLegendLeave();
     if (onSetFullScreen) {
       onSetFullScreen(state);
     } else {
@@ -241,7 +259,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         const isHighlighted = highlightedSensorIdentifier
           ? s.sensorIdentifier === highlightedSensorIdentifier
           : highlightedDatasetLabel === s.label;
-        const color = getColor(idx);
+        const color = getColor(idx, darkMode);
         const hasExternalHighlight = highlightedSensorIdentifier !== null;
 
         return {
@@ -264,28 +282,12 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, highlightedDatasetLabel, highlightedSensorIdentifier]);
-
-  const getInfoValues = () => {
-    const returnArray: MeasurementInfo[] = [];
-    model?.measurements.forEach((m) => {
-      for (const item in MeasurementTypes) {
-        const val = parseInt(MeasurementTypes[item]) as MeasurementTypes;
-
-        if (m.minValues[val] !== undefined) {
-          returnArray.push({
-            min: m.minValues[val],
-            max: m.maxValues[val],
-            sensor: sensors?.find((s) => s.identifier === m.sensorIdentifier),
-            latest: m.latestValues[val],
-            label: getSensorLabel(m.sensorIdentifier, val),
-            type: val,
-          });
-        }
-      }
-    });
-    return returnArray.sort((a, b) => stringSort(a.label, b.label));
-  };
+  }, [
+    model,
+    highlightedDatasetLabel,
+    highlightedSensorIdentifier,
+    darkMode,
+  ]);
 
   const getTitle = () => {
     if (title) {
@@ -406,12 +408,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
                   dataset.measurementType,
                 );
               }}
-              onLegendHover={(datasetLabel) => {
-                setHighlightedDatasetLabel(datasetLabel);
-              }}
-              onLegendLeave={() => {
-                setHighlightedDatasetLabel(null);
-              }}
+              onLegendHover={handleLegendHover}
+              onLegendLeave={handleLegendLeave}
               onDatasetToggle={(datasetIndex, hidden) => {
                 if (hidden) {
                   setHiddenDatasetIds((prev) => [...prev, datasetIndex]);
@@ -461,15 +459,16 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
         flexDirection={"column"}
         maxWidth={"100%"}
         maxHeight={"100%"}
-        minHeight={minHeight}
+        minHeight={fitAvailableHeight ? 0 : minHeight}
+        position={fitAvailableHeight ? "relative" : undefined}
       >
         <div
           style={{
-            position: "relative",
+            position: fitAvailableHeight ? "absolute" : "relative",
+            inset: fitAvailableHeight ? 0 : undefined,
             margin: "auto",
             width: "100%",
-            height: "100%",
-            // minHeight: "400px",
+            height: fitAvailableHeight ? undefined : "100%",
             flexGrow: 1,
           }}
         >
@@ -491,12 +490,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
                 dataset.measurementType,
               );
             }}
-            onLegendHover={(datasetLabel) => {
-              setHighlightedDatasetLabel(datasetLabel);
-            }}
-            onLegendLeave={() => {
-              setHighlightedDatasetLabel(null);
-            }}
+            onLegendHover={handleLegendHover}
+            onLegendLeave={handleLegendLeave}
             onDatasetToggle={(datasetIndex, hidden) => {
               if (hidden) {
                 setHiddenDatasetIds((prev) => [...prev, datasetIndex]);
@@ -509,8 +504,8 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
           />
         </div>
       </Box>
-      {!hideInfo ? (
-        <Box width={"100%"} maxHeight={"150px"} overflow={"auto"}>
+      {!hideInfo && (
+        <Box width="100%" maxHeight="150px" overflow="auto">
           <MeasurementsInfoTable
             onClick={(row) => {
               if (!row.sensor) {
@@ -522,16 +517,18 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
               showMeasurementsInDialog(row.sensor.identifier, row.type);
             }}
             onHover={
-              enableHighlightOnRowHover
-                ? measurementsToShow.length === 0
-                  ? handleRowHover
-                  : undefined
+              enableHighlightOnRowHover && measurementsToShow.length === 0
+                ? handleRowHover
                 : undefined
             }
-            infoRows={getInfoValues()}
+            infoRows={getMeasurementInfoRows(
+              model?.measurements,
+              sensors,
+              getSensorLabel,
+            )}
           />
         </Box>
-      ) : null}
+      )}
     </Box>
   );
 };

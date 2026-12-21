@@ -21,7 +21,8 @@ import {
 import { ArrowDropDownIcon } from "@mui/x-date-pickers";
 import { getLocations } from "../reducers/measurementReducer";
 import type { User } from "../models/user";
-import logo from "../assets/logo.png";
+import { AppearanceMenu } from "./AppearanceMenu";
+import { MenuBrand } from "./MenuBrand";
 
 const showHangfireLink = import.meta.env.VITE_SHOW_HANGFIRE_LINK === "true";
 
@@ -82,33 +83,21 @@ export const DesktopMenu: React.FC<DesktopMenuProps> = ({
   };
 
   return (
-    <Container maxWidth={"xl"}>
+    <Container maxWidth={false} disableGutters sx={{ px: 1 }}>
       <MenuItemsContainer>
         <MenuArea>
+          <MenuBrand />
           <IconButton
             size="large"
-            edge="start"
             color="inherit"
-            aria-label="menu"
+            aria-label={isLeftMenuOpen ? "Hide filters" : "Show filters"}
+            aria-expanded={isLeftMenuOpen}
             onClick={() => {
               dispath(toggleLeftMenuOpen(!isLeftMenuOpen));
             }}
           >
             <MenuIcon />
           </IconButton>
-          <MenuItem sx={{ pl: 1, pr: 1 }}>
-            <Box
-              component="img"
-              src={logo}
-              alt="Logo"
-              sx={{
-                height: 30,
-                cursor: "pointer",
-                display: "flex",
-              }}
-              onClick={() => onNavigate(routes.main)}
-            />
-          </MenuItem>
           <Box
             sx={{
               alignItems: "center",
@@ -353,6 +342,7 @@ export const DesktopMenu: React.FC<DesktopMenuProps> = ({
         </MenuArea>
         <Box>
           <MenuArea>
+            <AppearanceMenu />
             <UserMenu
               user={user}
               handleLogOut={onLogOut}

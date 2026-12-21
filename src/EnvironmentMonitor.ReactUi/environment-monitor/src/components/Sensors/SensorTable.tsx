@@ -95,7 +95,17 @@ export const SensorTable: React.FC<SensorTableProps> = ({
           );
         }}
       />
-      <TableContainer component={Paper}>
+      <TableContainer
+        component={Paper}
+        sx={(theme) =>
+          theme.applyStyles("dark", {
+            border: 1,
+            borderColor: "divider",
+            boxShadow: "none",
+            boxSizing: "border-box",
+          })
+        }
+      >
         <Table size="small">
           <TableHead>
             <TableRow>

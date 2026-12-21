@@ -1,7 +1,10 @@
 import { MeasurementTypes } from "../enums/measurementTypes";
 import { AggregationTypes } from "../enums/aggregationTypes";
 import type { Measurement } from "../models/measurement";
+import type { MeasurementsBySensor } from "../models/measurementsBySensor";
+import type { Sensor } from "../models/sensor";
 import { getFormattedDate } from "./datetimeUtils";
+import { stringSort } from "./stringUtils";
 
 export const formatMeasurement = (
   measurement: Measurement,
@@ -61,6 +64,39 @@ export const getDatasetLabel = (
     return sensorName;
   }
   return `${sensorName} (${unit})`;
+};
+
+export const getMeasurementInfoRows = (
+  measurements: MeasurementsBySensor[] | undefined,
+  sensors: Sensor[] | undefined,
+  getLabel?: (sensorIdentifier: string, type: MeasurementTypes) => string,
+) => {
+  const rows = [];
+  for (const group of measurements ?? []) {
+    const sensor = sensors?.find(
+      (item) => item.identifier === group.sensorIdentifier,
+    );
+    for (const type of Object.values(MeasurementTypes)) {
+      if (typeof type !== "number") continue;
+      const min = group.minValues[type];
+      const max = group.maxValues[type];
+      const latest = group.latestValues[type];
+      if (min && max && latest) {
+        rows.push({
+          min,
+          max,
+          latest,
+          sensor,
+          sensorIdentifier: group.sensorIdentifier,
+          label:
+            getLabel?.(group.sensorIdentifier, type) ??
+            getDatasetLabel(sensor?.name ?? group.sensorIdentifier, type),
+          type,
+        });
+      }
+    }
+  }
+  return rows.sort((a, b) => stringSort(a.label, b.label));
 };
 
 export const getMeasurementTypeDisplayName = (

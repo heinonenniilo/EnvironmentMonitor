@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppContentWrapper } from "../framework/AppContentWrapper";
 import { useApiHook } from "../hooks/apiHook";
 import type { MeasurementsViewModel } from "../models/measurementsBySensor";
@@ -12,23 +12,96 @@ import { TimeRangeSelectorComponent } from "../components/Measurements/TimeRange
 import moment from "moment";
 import { MultiSensorGraph } from "../components/Measurements/MultiSensorGraph";
 import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
-import { Box, IconButton, Tooltip } from "@mui/material";
+import { Box, IconButton, Paper, Tooltip } from "@mui/material";
 import { Fullscreen, Refresh } from "@mui/icons-material";
+import { getMeasurementInfoRows } from "../utilities/measurementUtils";
+import type { Measurement } from "../models/measurement";
+import { MeasurementsDialog } from "../components/Measurements/MeasurementsDialog";
+import { MeasurementPanelHeading } from "../components/Measurements/MeasurementPanelHeading";
+import {
+  MeasurementsInfoTable,
+  type MeasurementInfo,
+} from "../components/Measurements/MeasurementsInfoTable";
+
+const panelStyle = {
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
+  minHeight: { xs: 500, lg: 0 },
+  boxSizing: "border-box",
+  border: "1px solid",
+  borderColor: "divider",
+  borderRadius: 2,
+  overflow: "hidden",
+} as const;
+
+const visualPanelStyle = {
+  ...panelStyle,
+  height: { xs: "60svh", lg: "auto" },
+} as const;
+
+type HoverSource = "map" | "table" | "legend";
+
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isFullScreen, setIsFullScreen] = useState(false);
-  const [hoveredSensorIdentifier, setHoveredSensorIdentifier] = useState<
-    string | null
-  >(null);
+  const [isGraphFullScreen, setIsGraphFullScreen] = useState(false);
+  const [highlightedSensor, setHighlightedSensor] = useState<{
+    sensorIdentifier: string;
+    source: HoverSource | "selection";
+  } | null>(null);
+  const [readingDetails, setReadingDetails] = useState<{
+    title: string;
+    measurements: Measurement[];
+  } | null>(null);
   const apiHook = useApiHook().measureHook;
   const dispatch = useDispatch();
   const timeRange = useSelector(getDashboardTimeRange);
+  const timeRangeLabel = `Last ${timeRange} h`;
+  const graphTitle = `Measurement trends - ${timeRangeLabel}`;
   const selectedMeasurementTypes = useSelector(getSelectedMeasurementTypes);
   const [model, setModel] = useState<MeasurementsViewModel | undefined>(
     undefined,
   );
+  const measurementRows = useMemo(
+    () => getMeasurementInfoRows(model?.measurements, model?.sensors),
+    [model],
+  );
+
+  const updateHover = (
+    source: HoverSource,
+    sensorIdentifier: string | null,
+  ) => {
+    setHighlightedSensor((current) => {
+      if (current?.source === "selection") {
+        return current;
+      }
+
+      if (sensorIdentifier) {
+        return { sensorIdentifier, source };
+      }
+      return current?.source === source ? null : current;
+    });
+  };
+
+  const selectSensor = (sensorIdentifier: string | null) => {
+    setHighlightedSensor(
+      sensorIdentifier ? { sensorIdentifier, source: "selection" } : null,
+    );
+  };
+
   const handleTimeRangeChange = (selection: number) => {
     dispatch(setDashboardTimeRange(selection));
+  };
+
+  const handleReadingClick = (row: MeasurementInfo) => {
+    if (!row.sensorIdentifier) return;
+    selectSensor(row.sensorIdentifier);
+    const readings = model?.measurements
+      .find((group) => group.sensorIdentifier === row.sensorIdentifier)
+      ?.measurements.filter((reading) => reading.typeId === row.type);
+    if (readings?.length) {
+      setReadingDetails({ title: row.label, measurements: readings });
+    }
   };
 
   const loadMeasurements = () => {
@@ -49,6 +122,7 @@ export const PublicMeasurementsView: React.FC = () => {
         setIsLoading(false);
       });
   };
+
   useEffect(() => {
     loadMeasurements();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,9 +130,10 @@ export const PublicMeasurementsView: React.FC = () => {
 
   return (
     <AppContentWrapper
-      title="Latest measurements"
       isLoading={isLoading}
       allowFullWidth
+      usePageScroll
+      title="Environment overview"
       titleComponent={
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <TimeRangeSelectorComponent
@@ -66,69 +141,158 @@ export const PublicMeasurementsView: React.FC = () => {
             onSelectTimeRange={handleTimeRangeChange}
           />
           <Tooltip title="Refresh">
-            <IconButton onClick={loadMeasurements} size="medium">
+            <IconButton
+              aria-label="Refresh measurements"
+              onClick={loadMeasurements}
+              size="medium"
+            >
               <Refresh />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Full screen">
-            <IconButton onClick={() => setIsFullScreen(true)} size="medium">
-              <Fullscreen />
             </IconButton>
           </Tooltip>
         </Box>
       }
     >
       <Box
+        component="main"
+        aria-busy={isLoading}
         sx={{
-          display: "flex",
-          flexDirection: { xs: "column", xl: "row" },
-          gap: 2,
-          width: "100%",
-          flex: 1,
-          height: "100%",
-          alignItems: "stretch",
-          maxHeight: "100%",
-          paddingBottom: 2,
+          display: "grid",
+          gridTemplateRows: { lg: "minmax(0, 1fr)" },
+          height: { lg: "calc(100dvh - 124px)" },
+          boxSizing: "border-box",
+          pt: 1,
+          pb: 3,
         }}
       >
         <Box
           sx={{
-            flex: { xs: "1 1 auto", lg: "1 1 58%" },
-            minWidth: 0,
-            display: "flex",
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              lg: "minmax(0, 3fr) minmax(0, 2fr)",
+            },
+            gridTemplateAreas: {
+              xs: '"trends" "map" "readings"',
+              lg: '"trends map" "trends readings"',
+            },
+            gridTemplateRows: { lg: "minmax(0, 3fr) minmax(0, 2fr)" },
             minHeight: 0,
+            gap: 2,
           }}
         >
-          <MultiSensorGraph
-            sensors={model?.sensors ?? []}
-            model={model}
-            title={isFullScreen ? `Range: ${timeRange} hours` : " "}
-            useAutoScale
-            hideUseAutoScale
-            minHeight={500}
-            enableHighlightOnRowHover
-            isFullScreen={isFullScreen}
-            onSetFullScreen={(state) => setIsFullScreen(state)}
-            showFullScreenIcon={false}
-            highlightedSensorIdentifier={hoveredSensorIdentifier}
-          />
-        </Box>
-        <Box
-          sx={{
-            flex: { xs: "1 1 auto", lg: "1 1 42%" },
-            minWidth: 0,
-            display: "flex",
-            minHeight: 0,
-          }}
-        >
-          <MeasurementsMap
-            model={model}
-            measurementTypes={selectedMeasurementTypes}
-            minHeight={500}
-            onHoveredSensorIdentifierChange={setHoveredSensorIdentifier}
-          />
+          <Paper
+            component="section"
+            aria-labelledby="public-trends"
+            elevation={0}
+            sx={{ ...visualPanelStyle, gridArea: "trends" }}
+          >
+            <MeasurementPanelHeading
+              id="public-trends"
+              title={graphTitle}
+              action={
+                <Tooltip title="Full screen">
+                  <IconButton
+                    aria-label="Open chart in full screen"
+                    onClick={() => setIsGraphFullScreen(true)}
+                  >
+                    <Fullscreen />
+                  </IconButton>
+                </Tooltip>
+              }
+            />
+            <Box
+              sx={{
+                display: "flex",
+                flex: 1,
+                minWidth: 0,
+                minHeight: 0,
+                p: { xs: 1, sm: 2 },
+              }}
+            >
+              <MultiSensorGraph
+                sensors={model?.sensors}
+                model={model}
+                title={graphTitle}
+                hideHeader
+                hideInfo
+                useAutoScale
+                hideUseAutoScale
+                fitAvailableHeight
+                enableHighlightOnRowHover
+                isFullScreen={isGraphFullScreen}
+                onSetFullScreen={setIsGraphFullScreen}
+                highlightedSensorIdentifier={
+                  highlightedSensor?.sensorIdentifier ?? null
+                }
+                onLegendHover={(sensorIdentifier) =>
+                  updateHover("legend", sensorIdentifier)
+                }
+              />
+            </Box>
+          </Paper>
+          <Paper
+            component="section"
+            aria-labelledby="public-map"
+            elevation={0}
+            sx={{ ...visualPanelStyle, gridArea: "map" }}
+          >
+            <MeasurementPanelHeading
+              id="public-map"
+              title="Latest readings by location"
+            />
+            <MeasurementsMap
+              model={model}
+              measurementTypes={selectedMeasurementTypes}
+              minHeight={null}
+              highlightedSensorIdentifier={highlightedSensor?.sensorIdentifier}
+              onHoveredSensorIdentifierChange={(sensorIdentifier) =>
+                updateHover("map", sensorIdentifier)
+              }
+              onSelectedSensorIdentifierChange={selectSensor}
+            />
+          </Paper>
+          <Paper
+            component="section"
+            aria-labelledby="public-readings"
+            elevation={0}
+            sx={{ ...panelStyle, gridArea: "readings" }}
+          >
+            <MeasurementPanelHeading
+              id="public-readings"
+              title={`Summary - ${timeRangeLabel}`}
+            />
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                overflow: { xs: "visible", lg: "auto" },
+              }}
+            >
+              <MeasurementsInfoTable
+                infoRows={measurementRows}
+                latestFirst
+                isRowHighlighted={(row) =>
+                  highlightedSensor !== null &&
+                  row.sensorIdentifier === highlightedSensor.sensorIdentifier
+                }
+                onHover={(row) =>
+                  updateHover("table", row?.sensorIdentifier ?? null)
+                }
+                onClick={handleReadingClick}
+              />
+            </Box>
+          </Paper>
         </Box>
       </Box>
+      <MeasurementsDialog
+        isOpen={readingDetails !== null}
+        measurements={readingDetails?.measurements ?? []}
+        title={readingDetails?.title}
+        onClose={() => {
+          setReadingDetails(null);
+          selectSensor(null);
+        }}
+      />
     </AppContentWrapper>
   );
 };
