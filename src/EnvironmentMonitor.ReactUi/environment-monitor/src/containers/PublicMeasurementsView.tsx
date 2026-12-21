@@ -12,7 +12,7 @@ import { TimeRangeSelectorComponent } from "../components/Measurements/TimeRange
 import moment from "moment";
 import { MultiSensorGraph } from "../components/Measurements/MultiSensorGraph";
 import { MeasurementsMap } from "../components/Measurements/MeasurementsMap";
-import { Box, IconButton, Paper, Tooltip } from "@mui/material";
+import { Box, IconButton, Paper, Tooltip, type Theme } from "@mui/material";
 import { Fullscreen, Refresh } from "@mui/icons-material";
 import { getMeasurementInfoRows } from "../utilities/measurementUtils";
 import type { Measurement } from "../models/measurement";
@@ -39,6 +39,9 @@ const visualPanelStyle = {
   ...panelStyle,
   height: { xs: "60svh", lg: "auto" },
 } as const;
+
+const transparentPanelInDarkMode = (theme: Theme) =>
+  theme.applyStyles("dark", { bgcolor: "transparent" });
 
 type HoverSource = "map" | "table" | "legend";
 
@@ -184,7 +187,10 @@ export const PublicMeasurementsView: React.FC = () => {
             component="section"
             aria-labelledby="public-trends"
             elevation={0}
-            sx={{ ...visualPanelStyle, gridArea: "trends" }}
+            sx={[
+              { ...visualPanelStyle, gridArea: "trends" },
+              transparentPanelInDarkMode,
+            ]}
           >
             <MeasurementPanelHeading
               id="public-trends"
@@ -234,7 +240,10 @@ export const PublicMeasurementsView: React.FC = () => {
             component="section"
             aria-labelledby="public-map"
             elevation={0}
-            sx={{ ...visualPanelStyle, gridArea: "map" }}
+            sx={[
+              { ...visualPanelStyle, gridArea: "map" },
+              transparentPanelInDarkMode,
+            ]}
           >
             <MeasurementPanelHeading
               id="public-map"
@@ -255,7 +264,10 @@ export const PublicMeasurementsView: React.FC = () => {
             component="section"
             aria-labelledby="public-readings"
             elevation={0}
-            sx={{ ...panelStyle, gridArea: "readings" }}
+            sx={[
+              { ...panelStyle, gridArea: "readings" },
+              transparentPanelInDarkMode,
+            ]}
           >
             <MeasurementPanelHeading
               id="public-readings"

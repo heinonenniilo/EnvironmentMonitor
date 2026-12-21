@@ -15,6 +15,12 @@ export const baseTheme = createTheme({
           theme.applyStyles("dark", { backgroundImage: "none" }),
       },
     },
+    MuiTableContainer: {
+      styleOverrides: {
+        root: ({ theme }) =>
+          theme.applyStyles("dark", { backgroundImage: "none" }),
+      },
+    },
   },
   colorSchemes: {
     light: {
