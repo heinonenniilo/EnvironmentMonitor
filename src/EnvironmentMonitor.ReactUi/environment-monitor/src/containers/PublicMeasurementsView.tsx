@@ -16,7 +16,6 @@ import { Box, IconButton, Paper, Tooltip } from "@mui/material";
 import { Fullscreen, Refresh } from "@mui/icons-material";
 import { getMeasurementInfoRows } from "../utilities/measurementUtils";
 import type { Measurement } from "../models/measurement";
-import type { MeasurementTypes } from "../enums/measurementTypes";
 import { MeasurementsDialog } from "../components/Measurements/MeasurementsDialog";
 import { MeasurementPanelHeading } from "../components/Measurements/MeasurementPanelHeading";
 import {
@@ -41,18 +40,13 @@ const visualPanelStyle = {
   height: { xs: "60svh", lg: "auto" },
 } as const;
 
-interface MeasurementSelection {
-  sensorIdentifier: string;
-  measurementType?: MeasurementTypes;
-}
-
 type HoverSource = "map" | "table" | "legend";
 
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGraphFullScreen, setIsGraphFullScreen] = useState(false);
-  const [highlightedMeasurement, setHighlightedMeasurement] = useState<
-    (MeasurementSelection & { source: HoverSource | "selection" }) | null
+  const [highlightedSensor, setHighlightedSensor] = useState<
+    { sensorIdentifier: string; source: HoverSource | "selection" } | null
   >(null);
   const [readingDetails, setReadingDetails] = useState<{
     title: string;
@@ -72,20 +66,17 @@ export const PublicMeasurementsView: React.FC = () => {
     [model],
   );
 
-  const updateHover = (
-    source: HoverSource,
-    selection: MeasurementSelection | null,
-  ) => {
-    setHighlightedMeasurement((current) => {
+  const updateHover = (source: HoverSource, sensorIdentifier: string | null) => {
+    setHighlightedSensor((current) => {
       if (current?.source === "selection") return current;
-      if (selection) return { ...selection, source };
+      if (sensorIdentifier) return { sensorIdentifier, source };
       return current?.source === source ? null : current;
     });
   };
 
-  const selectMeasurement = (selection: MeasurementSelection | null) => {
-    setHighlightedMeasurement(
-      selection ? { ...selection, source: "selection" } : null,
+  const selectSensor = (sensorIdentifier: string | null) => {
+    setHighlightedSensor(
+      sensorIdentifier ? { sensorIdentifier, source: "selection" } : null,
     );
   };
 
@@ -95,10 +86,7 @@ export const PublicMeasurementsView: React.FC = () => {
 
   const handleReadingClick = (row: MeasurementInfo) => {
     if (!row.sensorIdentifier) return;
-    selectMeasurement({
-      sensorIdentifier: row.sensorIdentifier,
-      measurementType: row.type,
-    });
+    selectSensor(row.sensorIdentifier);
     const readings = model?.measurements
       .find((group) => group.sensorIdentifier === row.sensorIdentifier)
       ?.measurements.filter((reading) => reading.typeId === row.type);
@@ -225,18 +213,10 @@ export const PublicMeasurementsView: React.FC = () => {
                 isFullScreen={isGraphFullScreen}
                 onSetFullScreen={setIsGraphFullScreen}
                 highlightedSensorIdentifier={
-                  highlightedMeasurement?.sensorIdentifier ?? null
+                  highlightedSensor?.sensorIdentifier ?? null
                 }
-                highlightedMeasurementType={
-                  highlightedMeasurement?.measurementType
-                }
-                onLegendHover={(sensorIdentifier, measurementType) =>
-                  updateHover(
-                    "legend",
-                    sensorIdentifier
-                      ? { sensorIdentifier, measurementType }
-                      : null,
-                  )
+                onLegendHover={(sensorIdentifier) =>
+                  updateHover("legend", sensorIdentifier)
                 }
               />
             </Box>
@@ -255,20 +235,11 @@ export const PublicMeasurementsView: React.FC = () => {
               model={model}
               measurementTypes={selectedMeasurementTypes}
               minHeight={null}
-              highlightedSensorIdentifier={
-                highlightedMeasurement?.sensorIdentifier
-              }
+              highlightedSensorIdentifier={highlightedSensor?.sensorIdentifier}
               onHoveredSensorIdentifierChange={(sensorIdentifier) =>
-                updateHover(
-                  "map",
-                  sensorIdentifier ? { sensorIdentifier } : null,
-                )
+                updateHover("map", sensorIdentifier)
               }
-              onSelectedSensorIdentifierChange={(sensorIdentifier) =>
-                selectMeasurement(
-                  sensorIdentifier ? { sensorIdentifier } : null,
-                )
-              }
+              onSelectedSensorIdentifierChange={selectSensor}
             />
           </Paper>
           <Paper
@@ -292,22 +263,11 @@ export const PublicMeasurementsView: React.FC = () => {
                 infoRows={measurementRows}
                 latestFirst
                 isRowHighlighted={(row) =>
-                  highlightedMeasurement !== null &&
-                  row.sensorIdentifier ===
-                    highlightedMeasurement.sensorIdentifier &&
-                  (highlightedMeasurement.measurementType === undefined ||
-                    row.type === highlightedMeasurement.measurementType)
+                  highlightedSensor !== null &&
+                  row.sensorIdentifier === highlightedSensor.sensorIdentifier
                 }
                 onHover={(row) =>
-                  updateHover(
-                    "table",
-                    row?.sensorIdentifier
-                      ? {
-                          sensorIdentifier: row.sensorIdentifier,
-                          measurementType: row.type,
-                        }
-                      : null,
-                  )
+                  updateHover("table", row?.sensorIdentifier ?? null)
                 }
                 onClick={handleReadingClick}
               />
@@ -321,7 +281,7 @@ export const PublicMeasurementsView: React.FC = () => {
         title={readingDetails?.title}
         onClose={() => {
           setReadingDetails(null);
-          selectMeasurement(null);
+          selectSensor(null);
         }}
       />
     </AppContentWrapper>

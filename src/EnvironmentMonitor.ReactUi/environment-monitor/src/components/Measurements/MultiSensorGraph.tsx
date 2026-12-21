@@ -69,11 +69,7 @@ export interface MultiSensorGraphProps {
   enableHighlightOnRowHover?: boolean;
   showFullScreenIcon?: boolean;
   highlightedSensorIdentifier?: string | null;
-  highlightedMeasurementType?: MeasurementTypes;
-  onLegendHover?: (
-    sensorIdentifier: string | null,
-    measurementType?: MeasurementTypes,
-  ) => void;
+  onLegendHover?: (sensorIdentifier: string | null) => void;
   onSetAutoScale?: (state: boolean) => void;
   onRefresh?: () => void;
   onSetFullScreen?: (state: boolean) => void;
@@ -103,7 +99,6 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
   enableHighlightOnRowHover,
   showFullScreenIcon,
   highlightedSensorIdentifier,
-  highlightedMeasurementType,
   onLegendHover,
   isFullScreen: isFullScreenProp,
   onSetFullScreen,
@@ -129,7 +124,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
 
   const handleLegendHover = (datasetLabel: string, dataset: GraphDataset) => {
     setHighlightedDatasetLabel(datasetLabel);
-    onLegendHover?.(dataset.sensorIdentifier, dataset.measurementType);
+    onLegendHover?.(dataset.sensorIdentifier);
   };
 
   const handleLegendLeave = () => {
@@ -262,9 +257,7 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
       .sort((a, b) => stringSort(a.label, b.label))
       .map((s, idx) => {
         const isHighlighted = highlightedSensorIdentifier
-          ? s.sensorIdentifier === highlightedSensorIdentifier &&
-            (highlightedMeasurementType === undefined ||
-              s.measurementType === highlightedMeasurementType)
+          ? s.sensorIdentifier === highlightedSensorIdentifier
           : highlightedDatasetLabel === s.label;
         const color = getColor(idx, darkMode);
         const hasExternalHighlight = highlightedSensorIdentifier !== null;
@@ -293,7 +286,6 @@ export const MultiSensorGraph: React.FC<MultiSensorGraphProps> = ({
     model,
     highlightedDatasetLabel,
     highlightedSensorIdentifier,
-    highlightedMeasurementType,
     darkMode,
   ]);
 
