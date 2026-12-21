@@ -8,6 +8,14 @@ declare module "@mui/material/styles" {
 
 export const baseTheme = createTheme({
   cssVariables: { colorSchemeSelector: "class" },
+  components: {
+    MuiDialog: {
+      styleOverrides: {
+        paper: ({ theme }) =>
+          theme.applyStyles("dark", { backgroundImage: "none" }),
+      },
+    },
+  },
   colorSchemes: {
     light: {
       palette: {
