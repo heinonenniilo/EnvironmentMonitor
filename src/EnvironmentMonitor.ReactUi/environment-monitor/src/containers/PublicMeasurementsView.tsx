@@ -45,9 +45,10 @@ type HoverSource = "map" | "table" | "legend";
 export const PublicMeasurementsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGraphFullScreen, setIsGraphFullScreen] = useState(false);
-  const [highlightedSensor, setHighlightedSensor] = useState<
-    { sensorIdentifier: string; source: HoverSource | "selection" } | null
-  >(null);
+  const [highlightedSensor, setHighlightedSensor] = useState<{
+    sensorIdentifier: string;
+    source: HoverSource | "selection";
+  } | null>(null);
   const [readingDetails, setReadingDetails] = useState<{
     title: string;
     measurements: Measurement[];
@@ -66,10 +67,18 @@ export const PublicMeasurementsView: React.FC = () => {
     [model],
   );
 
-  const updateHover = (source: HoverSource, sensorIdentifier: string | null) => {
+  const updateHover = (
+    source: HoverSource,
+    sensorIdentifier: string | null,
+  ) => {
     setHighlightedSensor((current) => {
-      if (current?.source === "selection") return current;
-      if (sensorIdentifier) return { sensorIdentifier, source };
+      if (current?.source === "selection") {
+        return current;
+      }
+
+      if (sensorIdentifier) {
+        return { sensorIdentifier, source };
+      }
       return current?.source === source ? null : current;
     });
   };
