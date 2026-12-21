@@ -1,5 +1,5 @@
 import { Box, Typography, useTheme } from "@mui/material";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -218,49 +218,63 @@ const SensorHoverTooltipContent: React.FC<SensorTooltipContentProps> = ({
   );
 };
 
-interface SensorPopupContentProps {
+interface SensorPopupProps {
   item: SensorMapItem;
   model: MeasurementsViewModel | undefined;
+  isHighlighted: boolean;
 }
 
-const SensorPopupContent: React.FC<SensorPopupContentProps> = ({
+const SensorPopup: React.FC<SensorPopupProps> = ({
   item,
   model,
+  isHighlighted,
 }) => {
+  const popupRef = useRef<L.Popup>(null);
+
+  useEffect(() => {
+    if (!isHighlighted) popupRef.current?.close();
+  }, [isHighlighted]);
+
   return (
-    <Box>
-      <Typography
-        variant="caption"
-        sx={{
-          display: "block",
-          fontWeight: 700,
-          lineHeight: 1.2,
-        }}
-      >
-        {getSensorTitle(item.sensor)}
-      </Typography>
-      <Box
-        sx={{ width: "min(320px, calc(100vw - 120px))", height: 200, mt: 0.5 }}
-      >
-        <MultiSensorGraph
-          sensors={[item.sensor]}
-          model={{
-            measurements:
-              model?.measurements.filter(
-                (measurementBySensor) =>
-                  measurementBySensor.sensorIdentifier ===
-                  item.sensor.identifier,
-              ) ?? [],
-            sensors: [item.sensor],
+    <Popup ref={popupRef} maxWidth={320}>
+      <Box>
+        <Typography
+          variant="caption"
+          sx={{
+            display: "block",
+            fontWeight: 700,
+            lineHeight: 1.2,
           }}
-          minHeight={180}
-          hideInfo
-          hideHeader
-          hideUseAutoScale
-          useAutoScale
-        />
+        >
+          {getSensorTitle(item.sensor)}
+        </Typography>
+        <Box
+          sx={{
+            width: "min(320px, calc(100vw - 120px))",
+            height: 200,
+            mt: 0.5,
+          }}
+        >
+          <MultiSensorGraph
+            sensors={[item.sensor]}
+            model={{
+              measurements:
+                model?.measurements.filter(
+                  (measurementBySensor) =>
+                    measurementBySensor.sensorIdentifier ===
+                    item.sensor.identifier,
+                ) ?? [],
+              sensors: [item.sensor],
+            }}
+            minHeight={180}
+            hideInfo
+            hideHeader
+            hideUseAutoScale
+            useAutoScale
+          />
+        </Box>
       </Box>
-    </Box>
+    </Popup>
   );
 };
 
@@ -487,9 +501,11 @@ export const MeasurementsMap: React.FC<MeasurementsMapProps> = ({
                       </Box>
                     )}
                   </Tooltip>
-                  <Popup maxWidth={320}>
-                    <SensorPopupContent item={item} model={model} />
-                  </Popup>
+                  <SensorPopup
+                    item={item}
+                    model={model}
+                    isHighlighted={isHighlighted}
+                  />
                 </CircleMarker>
               );
             })}
