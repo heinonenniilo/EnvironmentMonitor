@@ -5,6 +5,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy this build"
+        required: false
+        default: false
+        type: boolean
   pull_request:
 
 jobs:
@@ -147,3 +153,39 @@ jobs:
             --output none
 
           echo "Upload completed."
+
+  deploy:
+    name: Request deployment
+    needs: build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Submit deployment request
+        shell: bash
+        env:
+          DEPLOY_REPOSITORY: ${{ secrets.DEPLOY_REPOSITORY }}
+          DEPLOY_WORKFLOW: ${{ secrets.DEPLOY_WORKFLOW }}
+          DEPLOY_REF: ${{ secrets.DEPLOY_REF }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          set +x
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_REPOSITORY" || -z "$DEPLOY_WORKFLOW" || -z "$DEPLOY_REF" || -z "$GH_TOKEN" ]]; then
+            echo "::error::Deployment dispatch secrets are incomplete."
+            exit 1
+          fi
+
+          if gh workflow run "$DEPLOY_WORKFLOW" \
+            --repo "$DEPLOY_REPOSITORY" \
+            --ref "$DEPLOY_REF" \
+            -f "branch=$GITHUB_REF_NAME" \
+            -f "run_id=$GITHUB_RUN_ID" >/dev/null 2>&1; then
+            echo "Deployment request accepted."
+          else
+            echo "::error::Deployment request failed."
+            exit 1
+          fi
