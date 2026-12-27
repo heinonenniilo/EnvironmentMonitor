@@ -179,13 +179,30 @@ jobs:
             exit 1
           fi
 
-          if gh workflow run "$DEPLOY_WORKFLOW" \
+          if dispatch_output="$(gh workflow run "$DEPLOY_WORKFLOW" \
             --repo "$DEPLOY_REPOSITORY" \
             --ref "$DEPLOY_REF" \
             -f "branch=$GITHUB_REF_NAME" \
-            -f "run_id=$GITHUB_RUN_ID" >/dev/null 2>&1; then
+            -f "run_id=$GITHUB_RUN_ID" 2>&1)"; then
             echo "Deployment request accepted."
+            exit 0
           else
-            echo "::error::Deployment request failed."
-            exit 1
+            exit_code=$?
           fi
+
+          http_error_pattern='(^|[[:space:](])HTTP ([45][0-9][0-9])([^0-9]|$)'
+          if [[ "$dispatch_output" =~ $http_error_pattern ]]; then
+            status="${BASH_REMATCH[2]}"
+            case "$status" in
+              401) hint="Check whether DEPLOY_TOKEN is valid and unexpired." ;;
+              403) hint="Check Actions write access, organization approval, and API rate limits." ;;
+              404) hint="Check DEPLOY_REPOSITORY, DEPLOY_WORKFLOW, and whether DEPLOY_TOKEN can access the target repository." ;;
+              422) hint="Check that DEPLOY_REF exists and that the workflow at that ref declares workflow_dispatch with branch and run_id inputs." ;;
+              429) hint="GitHub rate limited the request." ;;
+              *) hint="GitHub returned an API error." ;;
+            esac
+            echo "::error::Deployment request failed (HTTP $status). $hint"
+          else
+            echo "::error::Deployment request failed (gh exit code $exit_code). Check the repository and workflow settings."
+          fi
+          exit "$exit_code"
