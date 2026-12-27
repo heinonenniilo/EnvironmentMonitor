@@ -5,6 +5,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy this build"
+        required: false
+        default: false
+        type: boolean
   pull_request:
 
 jobs:
@@ -147,3 +153,56 @@ jobs:
             --output none
 
           echo "Upload completed."
+
+  deploy:
+    name: Request deployment
+    needs: build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Submit deployment request
+        shell: bash
+        env:
+          DEPLOY_REPOSITORY: ${{ secrets.DEPLOY_REPOSITORY }}
+          DEPLOY_WORKFLOW: ${{ secrets.DEPLOY_WORKFLOW }}
+          DEPLOY_REF: ${{ secrets.DEPLOY_REF }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          set +x
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_REPOSITORY" || -z "$DEPLOY_WORKFLOW" || -z "$DEPLOY_REF" || -z "$GH_TOKEN" ]]; then
+            echo "::error::Deployment dispatch secrets are incomplete."
+            exit 1
+          fi
+
+          if dispatch_output="$(gh workflow run "$DEPLOY_WORKFLOW" \
+            --repo "$DEPLOY_REPOSITORY" \
+            --ref "$DEPLOY_REF" \
+            -f "branch=$GITHUB_REF_NAME" \
+            -f "runid=$GITHUB_RUN_ID" 2>&1)"; then
+            echo "Deployment request accepted."
+            exit 0
+          else
+            exit_code=$?
+          fi
+
+          http_error_pattern='(^|[[:space:](])HTTP ([45][0-9][0-9])([^0-9]|$)'
+          if [[ "$dispatch_output" =~ $http_error_pattern ]]; then
+            status="${BASH_REMATCH[2]}"
+            case "$status" in
+              401) hint="Check whether DEPLOY_TOKEN is valid and unexpired." ;;
+              403) hint="Check Actions write access, organization approval, and API rate limits." ;;
+              404) hint="Check DEPLOY_REPOSITORY, DEPLOY_WORKFLOW, and whether DEPLOY_TOKEN can access the target repository." ;;
+              422) hint="Check that DEPLOY_REF exists and that the workflow at that ref declares workflow_dispatch with branch and runid inputs." ;;
+              429) hint="GitHub rate limited the request." ;;
+              *) hint="GitHub returned an API error." ;;
+            esac
+            echo "::error::Deployment request failed (HTTP $status). $hint"
+          else
+            echo "::error::Deployment request failed (gh exit code $exit_code). Check the repository and workflow settings."
+          fi
+          exit "$exit_code"
