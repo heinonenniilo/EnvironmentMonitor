@@ -183,7 +183,7 @@ jobs:
             --repo "$DEPLOY_REPOSITORY" \
             --ref "$DEPLOY_REF" \
             -f "branch=$GITHUB_REF_NAME" \
-            -f "run_id=$GITHUB_RUN_ID" 2>&1)"; then
+            -f "runid=$GITHUB_RUN_ID" 2>&1)"; then
             echo "Deployment request accepted."
             exit 0
           else
@@ -197,7 +197,7 @@ jobs:
               401) hint="Check whether DEPLOY_TOKEN is valid and unexpired." ;;
               403) hint="Check Actions write access, organization approval, and API rate limits." ;;
               404) hint="Check DEPLOY_REPOSITORY, DEPLOY_WORKFLOW, and whether DEPLOY_TOKEN can access the target repository." ;;
-              422) hint="Check that DEPLOY_REF exists and that the workflow at that ref declares workflow_dispatch with branch and run_id inputs." ;;
+              422) hint="Check that DEPLOY_REF exists and that the workflow at that ref declares workflow_dispatch with branch and runid inputs." ;;
               429) hint="GitHub rate limited the request." ;;
               *) hint="GitHub returned an API error." ;;
             esac
